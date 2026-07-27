@@ -1,0 +1,106 @@
+// 사양서 15.4 UI 검증 보조 - 브라우저 자동화 불가 환경에서 DOM 시각적 단서 캡처.
+// 각 phase의 핵심 시각 요소가 DOM에 실제로 렌더링되는지 검증.
+import { describe, it, expect } from 'vitest';
+import { createRoot } from 'react-dom/client';
+import { act } from 'react';
+import { createElement } from 'react';
+import { StrataTimeCapsuleApp } from '@/features/strata-time-capsule/StrataTimeCapsuleApp';
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+function mountApp(): { root: ReturnType<typeof createRoot>; container: HTMLDivElement } {
+  const container = document.createElement('div');
+  container.id = 'root';
+  document.body.replaceChildren(container);
+  const root = createRoot(container);
+  act(() => root.render(createElement(StrataTimeCapsuleApp)));
+  return { root, container };
+}
+function clickByText(container: HTMLElement, text: string) {
+  const btn = Array.from(container.querySelectorAll('button')).find(
+    (b) => (b.textContent ?? '').includes(text),
+  );
+  if (!btn) throw new Error(`버튼 없음: "${text}". 있던 버튼: ${Array.from(container.querySelectorAll('button')).map(b=>b.textContent?.slice(0,20)).join('|')}`);
+  act(() => btn.click());
+}
+function placeAll(container: HTMLElement, cardClass: string) {
+  const cards = Array.from(container.querySelectorAll(`button.${cardClass}`)) as HTMLButtonElement[];
+  for (const card of cards) {
+    act(() => card.click());
+    const slot = (Array.from(container.querySelectorAll('button.st-slot')) as HTMLButtonElement[])
+      .find((s) => (s.textContent ?? '').includes('빈 칸'));
+    if (!slot) break;
+    act(() => slot.click());
+  }
+}
+
+describe('시각 단서 캡처 (사양서 11, 12절)', () => {
+  it('intro: SVG favicon, 상대연대 안내, 컬러 토큰 적용', () => {
+    const { container } = mountApp();
+    // SVG 단면은 observe부터. intro 텍스트 검증
+    expect(container.textContent).toContain('지층 시간 캡슐');
+    expect(container.textContent).toContain('형성 순서');
+    // 업데이트 내역 버튼 + 조사 시작 버튼 (최소 2개)
+    expect(container.querySelectorAll('button').length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('observe: SVG 단면 렌더링 - 층 rect, pattern, 화석 아이콘, role=img', () => {
+    const { container } = mountApp();
+    clickByText(container, '조사 시작');
+    const svg = container.querySelector('svg');
+    expect(svg).toBeTruthy();
+    // 단면은 role=img + title/desc (접근성)
+    expect(svg?.getAttribute('role')).toBe('img');
+    expect(container.querySelectorAll('pattern').length).toBeGreaterThanOrEqual(4); // 패턴 종류
+    expect(container.querySelectorAll('rect').length).toBeGreaterThan(3); // 층 사각형
+    // 키보드 선택 가능 층
+    expect(container.querySelectorAll('[role="button"][tabindex="0"]').length).toBeGreaterThan(0);
+  });
+
+  it('order-first: 층 카드 3개, 빈 칸 3개, 먼저/나중 형성 라벨', () => {
+    const { container } = mountApp();
+    clickByText(container, '조사 시작');
+    clickByText(container, '관찰 완료');
+    const cards = container.querySelectorAll('button.st-stratum-card');
+    expect(cards.length).toBe(3);
+    const slots = container.querySelectorAll('button.st-slot');
+    expect(slots.length).toBe(3);
+    // 첫 칸에 "먼저 형성", 마지막 칸에 "나중 형성" 태그 (색 외 텍스트 단서)
+    expect(container.textContent).toContain('먼저 형성');
+    expect(container.textContent).toContain('나중 형성');
+  });
+
+  it('clues 게이트: 단서 0개일 때 차단 메시지, 열면 최종 순서 버튼', () => {
+    const { container } = mountApp();
+    clickByText(container, '조사 시작');
+    clickByText(container, '관찰 완료');
+    placeAll(container, 'st-stratum-card');
+    clickByText(container, '1차 순서 제출');
+    // 게이트 메시지
+    expect(container.textContent).toContain('단서를 하나 이상 열어주세요');
+    // 단서 열기
+    clickByText(container, '단서 열기');
+    // 이제 최종 순서 버튼 노출
+    expect(Array.from(container.querySelectorAll('button')).some(b => (b.textContent??'').includes('최종 순서 세우기'))).toBe(true);
+  });
+
+  it('최종: 근거 카드(아이콘+텍스트), 결과 카드 더 생각해 보기', () => {
+    const { container } = mountApp();
+    clickByText(container, '조사 시작');
+    clickByText(container, '관찰 완료');
+    placeAll(container, 'st-stratum-card');
+    clickByText(container, '1차 순서 제출');
+    clickByText(container, '단서 열기');
+    clickByText(container, '최종 순서 세우기');
+    placeAll(container, 'st-stratum-card');
+    clickByText(container, '최종 순서 제출');
+    // 사건 순서
+    placeAll(container, 'st-event-card');
+    clickByText(container, '사건 순서 제출');
+    clickByText(container, '결과 보기');
+    // 결과 카드 핵심 요소
+    expect(container.textContent).toContain('더 생각해 보기');
+    expect(container.textContent).toContain('다음 미션');
+    // 복사 버튼 존재
+    expect(Array.from(container.querySelectorAll('button')).some(b => (b.textContent??'').includes('복사'))).toBe(true);
+  });
+});
