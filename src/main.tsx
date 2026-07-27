@@ -1,2 +1,5 @@
 import { createRoot } from 'react-dom/client';
-createRoot(document.getElementById('root')!).render(<div>지층 시간 캡슐</div>);
+import { StrataTimeCapsuleApp } from '@/features/strata-time-capsule/StrataTimeCapsuleApp';
+import '@/index.css';
+
+createRoot(document.getElementById('root')!).render(<StrataTimeCapsuleApp />);
