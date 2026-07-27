@@ -6,10 +6,7 @@ import {
   strataCutByIntrusion,
   classifyAroundErosion,
 } from '@/lib/relativeDating';
-import type { Stratum, StrataCase } from '@/types';
-
-// 사양서 7.2절: StrataCase 자료 모델 참조용(이 파일의 타입 계약 보존).
-export type _StrataCaseRef = StrataCase;
+import type { Stratum } from '@/types';
 
 const layer = (id: string, y: number, condition: 'undisturbed' | 'tilted' | 'overturned' = 'undisturbed'): Stratum => ({
   id, name: id, kind: 'layer', visualPattern: 'p', colorVar: '--c', fossilIds: [],
