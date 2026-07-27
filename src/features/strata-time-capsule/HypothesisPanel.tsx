@@ -20,6 +20,8 @@ type Props = {
   strata: Stratum[];
   /** 이미 제출되었는지 (버튼 비활성화). */
   submitted?: boolean;
+  /** 제출 버튼을 숨긴다 (최종 순서 단계에 임베드될 때 - 제출은 OrderingPanel이 담당). */
+  hideSubmit?: boolean;
 };
 
 const NOTE_TEMPLATE = '나는 ___ 단서 때문에 ___의 순서를 ___에서 ___로 바꾸었어요.';
@@ -38,6 +40,7 @@ export function HypothesisPanel({
   onSubmit,
   strata,
   submitted = false,
+  hideSubmit = false,
 }: Props) {
   const firstNameList = firstHypothesis
     ? orderNames(firstHypothesis.order, strata)
@@ -147,16 +150,18 @@ export function HypothesisPanel({
         />
       </div>
 
-      <div className="st-hypothesis-actions">
-        <button
-          type="button"
-          className="st-button st-button--primary"
-          onClick={onSubmit}
-          disabled={submitted}
-        >
-          {submitted ? '제출됨' : '결과 보기'}
-        </button>
-      </div>
+      {!hideSubmit && (
+        <div className="st-hypothesis-actions">
+          <button
+            type="button"
+            className="st-button st-button--primary"
+            onClick={onSubmit}
+            disabled={submitted}
+          >
+            {submitted ? '제출됨' : '결과 보기'}
+          </button>
+        </div>
+      )}
     </section>
   );
 }

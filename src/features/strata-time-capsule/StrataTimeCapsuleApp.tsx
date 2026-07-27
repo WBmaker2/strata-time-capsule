@@ -367,6 +367,7 @@ export function StrataTimeCapsuleApp() {
             onNoteChange={setHypothesisNote}
             onSubmit={() => {}}
             strata={currentCase.strata}
+            hideSubmit
           />
         }
         secondaryAction={
