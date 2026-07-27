@@ -10,7 +10,7 @@
  */
 import { useState } from 'react';
 import type { StrataCase, HypothesisEntry } from '@/types';
-import { REFLECTION_PROMPTS } from '@/data/feedbackRules';
+import { REFLECTION_PROMPTS, REASON_BY_ID } from '@/data/feedbackRules';
 
 type Props = {
   currentCase: StrataCase;
@@ -74,7 +74,7 @@ export function ResultCard({
       ? `처음 생각(먼저→나중): ${firstNames.join(' → ')} → 최종으로 바꿈`
       : `처음 생각과 최종 순서가 같아요.`,
     `근거: ${finalHypothesis?.reasons
-      .map((id) => id)
+      .map((id) => REASON_BY_ID[id]?.label ?? id)
       .join(', ') || '없음'}`,
     `회고: ${hypothesisNote || '(미작성)'}`,
   ];
