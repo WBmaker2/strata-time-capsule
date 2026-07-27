@@ -1,0 +1,182 @@
+// 사양서 15.4절 UI 스모크 - 헤드리스(jsdom) 통합 검증.
+// 브라우저 자동화 대신 React DOM에 실제 마운트하여 핵심 흐름·게이트·접근성을 검증.
+import { describe, it, expect, beforeEach } from 'vitest';
+// act() 경고 제거: 이 환경이 act 환경임을 React에 알림.
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+import { createRoot, type Root } from 'react-dom/client';
+import { act } from 'react';
+import { createElement } from 'react';
+import { StrataTimeCapsuleApp } from '@/features/strata-time-capsule/StrataTimeCapsuleApp';
+
+// 사양서 15.4: 각 테스트는 깨끗한 DOM에서 시작.
+let container: HTMLDivElement;
+let root: Root;
+
+function mount() {
+  container = document.createElement('div');
+  container.id = 'root';
+  document.body.replaceChildren(container);
+  root = createRoot(container);
+  act(() => {
+    root.render(createElement(StrataTimeCapsuleApp));
+  });
+}
+
+function unmount() {
+  act(() => {
+    root.unmount();
+  });
+  document.body.replaceChildren();
+}
+
+// 텍스트로 버튼 찾기 (텍스트 노드를 포함한 button).
+function findButton(text: string): HTMLButtonElement | undefined {
+  const buttons = Array.from(container.querySelectorAll('button'));
+  return buttons.find((b) => (b.textContent ?? '').includes(text));
+}
+
+function clickButton(text: string) {
+  const btn = findButton(text);
+  if (!btn) throw new Error(`버튼을 찾을 수 없음: "${text}"`);
+  act(() => {
+    btn.click();
+  });
+}
+
+// "빈 칸" 텍스트를 가진(=아직 비어있는) 슬롯 버튼 찾기. 클래스명 의존 없이 안정적.
+function clickNextEmptySlot(): boolean {
+  const slot = (
+    Array.from(container.querySelectorAll('button.st-slot')) as HTMLButtonElement[]
+  ).find((s) => (s.textContent ?? '').includes('빈 칸'));
+  if (!slot) return false;
+  act(() => slot.click());
+  return true;
+}
+
+// 모든 층 카드를 빈 칸에 순서대로 배치.
+function placeAllLayerCards() {
+  const cards = Array.from(
+    container.querySelectorAll('button.st-stratum-card'),
+  ) as HTMLButtonElement[];
+  for (const card of cards) {
+    act(() => card.click());
+    if (!clickNextEmptySlot()) break;
+  }
+}
+
+// 모든 사건 카드를 빈 칸에 순서대로 배치.
+function placeAllEventCards() {
+  const cards = Array.from(
+    container.querySelectorAll('button.st-event-card'),
+  ) as HTMLButtonElement[];
+  for (const card of cards) {
+    act(() => card.click());
+    if (!clickNextEmptySlot()) break;
+  }
+}
+
+function text(): string {
+  return container.textContent ?? '';
+}
+
+describe('앱 통합 스모크 (사양서 15.4)', () => {
+  beforeEach(() => {
+    mount();
+  });
+
+  it('intro: 제목·상대연대 안내·업데이트 내역·미션 진행 표시', () => {
+    expect(text()).toContain('단면 읽기 훈련');
+    expect(text()).toContain('형성 순서'); // RELATIVE_AGE_NOTICE
+    expect(text()).toMatch(/미션\s*1\s*\/\s*6/);
+    expect(findButton('업데이트 내역 보기')).toBeTruthy();
+    expect(findButton('조사 시작')).toBeTruthy();
+  });
+
+  it('업데이트 내역 공개/닫기 (aria-expanded 전환)', () => {
+    const toggle = findButton('업데이트 내역 보기')!;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    clickButton('업데이트 내역 보기');
+    const open = findButton('업데이트 내역 닫기')!;
+    expect(open.getAttribute('aria-expanded')).toBe('true');
+    // 사양서 18절 4행 내역 표시
+    expect(text()).toContain('최초 MVP 설계');
+    clickButton('업데이트 내역 닫기');
+    expect(findButton('업데이트 내역 보기')).toBeTruthy();
+  });
+
+  it('핵심 흐름 m0: intro → observe → order-first → clues → events → hypothesis → result', () => {
+    // intro → observe
+    clickButton('조사 시작');
+    expect(text()).toContain('관찰 완료');
+    // observe → order-first
+    clickButton('관찰 완료');
+    expect(text()).toContain('1차 순서 제출');
+
+    // 1차 순서: m0는 3개 층. 카드-칸 단계형 배치.
+    const layerCards = Array.from(
+      container.querySelectorAll('button.st-stratum-card'),
+    ) as HTMLButtonElement[];
+    expect(layerCards.length).toBe(3);
+    placeAllLayerCards();
+
+    // 1차 순서 제출 → clues
+    clickButton('1차 순서 제출');
+    // 사양서 11.2 게이트: 단서 0개일 때 "최종 순서 세우기" 버튼은 안내로 대체됨
+    expect(text()).toContain('단서를 하나 이상 열어주세요');
+    expect(findButton('최종 순서 세우기')).toBeFalsy();
+
+    // 단서 하나 열기 (FossilCluePanel의 "단서 열기" 버튼)
+    const openClueBtn = findButton('단서 열기');
+    expect(openClueBtn).toBeTruthy();
+    act(() => openClueBtn!.click());
+
+    // 단서를 열면 게이트 통과 → "최종 순서 세우기" 버튼 노출
+    expect(findButton('최종 순서 세우기')).toBeTruthy();
+
+    // 최종 순서 세우기 → final ordering 화면
+    clickButton('최종 순서 세우기');
+    expect(text()).toContain('최종 순서 제출');
+
+    // 최종 순서도 동일하게 배치 (화면 전환으로 초안 초기화)
+    placeAllLayerCards();
+
+    // 최종 순서 제출 → events
+    clickButton('최종 순서 제출');
+    expect(text()).toContain('사건 순서 제출');
+
+    // 사건 순서 배치: m0는 퇴적 사건 3개
+    const eventCards = Array.from(
+      container.querySelectorAll('button.st-event-card'),
+    ) as HTMLButtonElement[];
+    expect(eventCards.length).toBe(3);
+    placeAllEventCards();
+
+    clickButton('사건 순서 제출');
+    expect(text()).toContain('결과 보기');
+
+    // 가설 → 결과 보기
+    clickButton('결과 보기');
+    expect(text()).toContain('다음 미션');
+    // 결과 카드 핵심 요소 (사양서 17절)
+    expect(text()).toContain('더 생각해 보기');
+  });
+
+  it('접근성: SVG 단면 role=img + 단서/근거 aria 속성 존재', () => {
+    clickButton('조사 시작'); // observe 단계에서 단면 렌더링
+    const svgRoleImg = container.querySelectorAll('svg[role="img"], [role="img"]');
+    expect(svgRoleImg.length).toBeGreaterThan(0);
+    // 키보드 선택 가능한 층(role=button + tabIndex) 존재
+    const selectableLayers = container.querySelectorAll('[role="button"][tabindex="0"], g[role="button"]');
+    expect(selectableLayers.length).toBeGreaterThan(0);
+  });
+
+  it('새로고침(재마운트) 후 초기 상태로 복원 - 서버 없음', () => {
+    // intro에서 진행 후 언마운트-재마운트하면 intro로 돌아감
+    clickButton('조사 시작');
+    expect(text()).toContain('관찰 완료');
+    unmount();
+    mount();
+    expect(text()).toContain('조사 시작'); // 다시 intro
+    expect(text()).toContain('단면 읽기 훈련');
+  });
+});

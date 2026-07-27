@@ -1,0 +1,167 @@
+/**
+ * 가설 비교·근거 패널 (사양서 8절, 9.m5)
+ * - 1차 생각(읽기 전용) 표시
+ * - 최종 순서 칸 표시
+ * - 근거 카드 멀티 선택 (REASON_CARDS)
+ * - 회고 문장 텍스트 영역(사양서 8절 틀)
+ * - 제출
+ */
+import type { HypothesisEntry, Stratum } from '@/types';
+import { REASON_CARDS } from '@/data/feedbackRules';
+
+type Props = {
+  firstHypothesis: HypothesisEntry | null;
+  finalOrder: (string | null)[];
+  selectedReasons: string[];
+  onToggleReason: (id: string) => void;
+  note: string;
+  onNoteChange: (n: string) => void;
+  onSubmit: () => void;
+  strata: Stratum[];
+  /** 이미 제출되었는지 (버튼 비활성화). */
+  submitted?: boolean;
+  /** 제출 버튼을 숨긴다 (최종 순서 단계에 임베드될 때 - 제출은 OrderingPanel이 담당). */
+  hideSubmit?: boolean;
+};
+
+const NOTE_TEMPLATE = '나는 ___ 단서 때문에 ___의 순서를 ___에서 ___로 바꾸었어요.';
+
+function orderNames(order: string[], strata: Stratum[]): string[] {
+  return order.map((id) => strata.find((s) => s.id === id)?.name ?? id);
+}
+
+export function HypothesisPanel({
+  firstHypothesis,
+  finalOrder,
+  selectedReasons,
+  onToggleReason,
+  note,
+  onNoteChange,
+  onSubmit,
+  strata,
+  submitted = false,
+  hideSubmit = false,
+}: Props) {
+  const firstNameList = firstHypothesis
+    ? orderNames(firstHypothesis.order, strata)
+    : [];
+  const finalNameList = orderNames(
+    finalOrder.filter((id): id is string => id !== null),
+    strata,
+  );
+
+  return (
+    <section className="st-hypothesis-panel" aria-labelledby="st-hypothesis-heading">
+      <h3 id="st-hypothesis-heading" className="st-section-title">생각 비교하기</h3>
+      <p className="st-section-desc">
+        처음 세운 순서와 단서를 적용한 순서를 비교하고, 무엇을 근거로 했는지 골라 보세요.
+      </p>
+
+      <div className="st-hypothesis-compare">
+        <div className="st-hypothesis-block st-hypothesis-block--first">
+          <h4 className="st-block-title">처음 생각 (1차)</h4>
+          <p className="st-sr-only">처음 세운 순서: {firstNameList.join(', ')}</p>
+          <ol className="st-order-list" aria-hidden="true">
+            {firstNameList.map((n, i) => (
+              <li key={i}>
+                <span className="st-order-index">{i + 1}</span>
+                <span className="st-order-name">{n}</span>
+                {i === 0 && <span className="st-order-tag st-order-tag--first">먼저 형성</span>}
+                {i === firstNameList.length - 1 && firstNameList.length > 1 && (
+                  <span className="st-order-tag st-order-tag--last">나중 형성</span>
+                )}
+              </li>
+            ))}
+            {firstNameList.length === 0 && <li className="st-order-empty">(1차 순서 없음)</li>}
+          </ol>
+        </div>
+
+        <div className="st-hypothesis-block st-hypothesis-block--final">
+          <h4 className="st-block-title">최종 순서</h4>
+          <p className="st-sr-only">단서를 적용한 최종 순서: {finalNameList.join(', ')}</p>
+          <ol className="st-order-list" aria-hidden="true">
+            {finalNameList.map((n, i) => (
+              <li key={i}>
+                <span className="st-order-index">{i + 1}</span>
+                <span className="st-order-name">{n}</span>
+                {i === 0 && <span className="st-order-tag st-order-tag--first">먼저 형성</span>}
+                {i === finalNameList.length - 1 && finalNameList.length > 1 && (
+                  <span className="st-order-tag st-order-tag--last">나중 형성</span>
+                )}
+              </li>
+            ))}
+            {finalNameList.length === 0 && <li className="st-order-empty">(최종 순서 없음)</li>}
+          </ol>
+        </div>
+      </div>
+
+      <div className="st-reasons-block">
+        <h4 className="st-block-title">근거 고르기 (여러 개 고를 수 있어요)</h4>
+        <ul className="st-reason-chips" role="group" aria-label="근거 카드 선택">
+          {REASON_CARDS.map((r) => {
+            const on = selectedReasons.includes(r.id);
+            return (
+              <li key={r.id}>
+                <button
+                  type="button"
+                  className={`st-reason-chip${on ? ' st-reason-chip--on' : ''}`}
+                  aria-pressed={on}
+                  onClick={() => onToggleReason(r.id)}
+                  aria-label={`${r.icon} ${r.label}. ${r.description}`}
+                >
+                  <span className="st-reason-chip__icon" aria-hidden="true">{r.icon}</span>
+                  <span className="st-reason-chip__label">{r.label}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        {selectedReasons.length > 0 && (
+          <ul className="st-reason-descriptions" aria-live="polite">
+            {selectedReasons.map((id) => {
+              const card = REASON_CARDS.find((r) => r.id === id);
+              return card ? (
+                <li key={id}>
+                  <span className="st-reason-desc-label">{card.icon} {card.label}</span>
+                  <span className="st-reason-desc-text">{card.description}</span>
+                </li>
+              ) : null;
+            })}
+          </ul>
+        )}
+        <p className="st-reasons-progress">
+          선택한 근거 {selectedReasons.length}개
+        </p>
+      </div>
+
+      <div className="st-note-block">
+        <label htmlFor="st-note-input" className="st-block-title">
+          회고 문장 완성하기
+        </label>
+        <p className="st-note-template" aria-hidden="true">{NOTE_TEMPLATE}</p>
+        <textarea
+          id="st-note-input"
+          className="st-note-input"
+          value={note}
+          onChange={(e) => onNoteChange(e.target.value)}
+          placeholder={NOTE_TEMPLATE}
+          rows={3}
+          disabled={submitted}
+        />
+      </div>
+
+      {!hideSubmit && (
+        <div className="st-hypothesis-actions">
+          <button
+            type="button"
+            className="st-button st-button--primary"
+            onClick={onSubmit}
+            disabled={submitted}
+          >
+            {submitted ? '제출됨' : '결과 보기'}
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
