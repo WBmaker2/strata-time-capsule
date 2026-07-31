@@ -252,6 +252,8 @@ export function StrataDiagram({
             'aria-label': `${a11y}. 선택하려면 ${stratum.name} 선택`,
             role: 'button' as const,
             tabIndex: 0,
+            'data-selected': selectedStratumId === stratum.id ? '' : undefined,
+            className: 'st-diagram-stratum',
             style: { cursor: 'pointer' as const },
           };
           return tilted ? (

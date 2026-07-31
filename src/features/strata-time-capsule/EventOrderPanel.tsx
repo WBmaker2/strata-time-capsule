@@ -25,13 +25,13 @@ type Props = {
 function kindWord(kind: ReasonKind): string {
   switch (kind) {
     case 'superposition':
-      return '퇴적';
+      return '층이 쌓임';
     case 'erosion-gap':
-      return '침식';
+      return '층이 깎임';
     case 'cross-cutting':
-      return '관입';
+      return '암맥이 지나감';
     case 'insufficient':
-      return '휴지(판단 보류)';
+      return '기록이 끊김';
     case 'fossil-match':
       return '화석 비교';
     case 'condition-check':
