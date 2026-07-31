@@ -105,28 +105,6 @@ export function StrataTimeCapsuleApp() {
         <p className="st-notice" role="note">{RELATIVE_AGE_NOTICE}</p>
         <p className="st-brief">{currentCase.brief}</p>
 
-        <div className="st-update-log">
-          <button
-            type="button"
-            className="st-button st-button--ghost st-update-log__toggle"
-            aria-expanded={updateLogOpen}
-            aria-controls="st-update-log-content"
-            onClick={() => setUpdateLogOpen((o) => !o)}
-          >
-            {updateLogOpen ? '업데이트 내역 닫기 ▲' : '업데이트 내역 보기 ▼'}
-          </button>
-          {updateLogOpen && (
-            <ul id="st-update-log-content" className="st-update-log__list">
-              {UPDATE_LOG.map((u, i) => (
-                <li key={i}>
-                  <span className="st-update-log__date">{u.date}</span>
-                  <span className="st-update-log__content">{u.content}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
         <div className="st-intro-actions">
           <button type="button" className="st-button st-button--primary" onClick={actions.observe}>
             조사 시작
@@ -439,13 +417,25 @@ export function StrataTimeCapsuleApp() {
   return (
     <main className="st-app">
       <header className="st-app-header">
-        <h1 className="st-app-title">지층 시간 캡슐</h1>
-        <p
-          className="st-app-progress"
-          aria-label={`미션 진행 ${state.missionIndex + 1} / ${state.missionCount}`}
+        <div className="st-app-header__main">
+          <h1 className="st-app-title">지층 시간 캡슐</h1>
+          <p
+            className="st-app-progress"
+            aria-label={`미션 진행 ${state.missionIndex + 1} / ${state.missionCount}`}
+          >
+            미션 {state.missionIndex + 1} / {state.missionCount}
+          </p>
+        </div>
+        <button
+          type="button"
+          className="st-button st-button--ghost st-update-log__toggle"
+          aria-expanded={updateLogOpen}
+          aria-controls="st-update-log-content"
+          aria-haspopup="dialog"
+          onClick={() => setUpdateLogOpen(true)}
         >
-          미션 {state.missionIndex + 1} / {state.missionCount}
-        </p>
+          업데이트 내역
+        </button>
       </header>
       {body}
       {pendingReset && (
@@ -478,6 +468,39 @@ export function StrataTimeCapsuleApp() {
                 }}
               >
                 네, 처음부터
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* 업데이트 내역 모달 - 헤더 버튼으로 어느 화면에서나 열람 (사양서 18절) */}
+      {updateLogOpen && (
+        <div
+          className="st-modal-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="st-update-log-title"
+        >
+          <div className="st-modal st-update-log-modal">
+            <h2 id="st-update-log-title" className="st-modal-title">
+              업데이트 내역
+            </h2>
+            <ul id="st-update-log-content" className="st-update-log__list">
+              {UPDATE_LOG.map((u, i) => (
+                <li key={i}>
+                  <span className="st-update-log__date">{u.date}</span>
+                  <span className="st-update-log__content">{u.content}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="st-modal-actions">
+              <button
+                type="button"
+                className="st-button st-button--primary"
+                autoFocus
+                onClick={() => setUpdateLogOpen(false)}
+              >
+                닫기
               </button>
             </div>
           </div>
