@@ -142,13 +142,20 @@ body {
 
 .st-app-header {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px 12px;
   flex-wrap: wrap;
   padding: 8px 0 16px;
   border-bottom: 1px solid var(--st-border);
   margin-bottom: 16px;
+}
+.st-app-header__main {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-width: 0;
 }
 
 .st-app-title {
@@ -1063,31 +1070,39 @@ body {
   font-size: 0.9rem;
 }
 
-/* ---- 업데이트 내역 ---- */
+/* ---- 업데이트 내역 (헤더 버튼 + 모달) ---- */
 .st-update-log {
   margin: 16px 0;
 }
 
+/* 헤더의 작은 토글 버튼 - 44px 터치 유지하되 글씨·패딩 축소 */
 .st-update-log__toggle {
   min-height: var(--st-touch);
+  font-size: 0.85rem;
+  padding: 6px 12px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
+/* 모달 내 업데이트 내역 */
+.st-update-log-modal {
+  max-width: 420px;
+}
 .st-update-log__list {
   list-style: none;
-  margin: 8px 0 0;
+  margin: 0 0 16px;
   padding: 0;
-  border: 1px solid var(--st-border);
-  border-radius: var(--st-radius-sm);
-  overflow: hidden;
+  max-height: 50vh;
+  overflow-y: auto;
 }
 
 .st-update-log__list li {
   display: grid;
   grid-template-columns: 120px 1fr;
   gap: 8px;
-  padding: 8px 12px;
+  padding: 10px 0;
   border-bottom: 1px solid var(--st-border);
-  font-size: 0.9rem;
+  font-size: 0.92rem;
 }
 
 .st-update-log__list li:last-child {
@@ -1097,6 +1112,7 @@ body {
 .st-update-log__date {
   font-weight: 700;
   color: var(--st-text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---- 인트로 ---- */

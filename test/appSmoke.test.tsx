@@ -93,20 +93,34 @@ describe('앱 통합 스모크 (사양서 15.4)', () => {
     expect(text()).toContain('단면 읽기 훈련');
     expect(text()).toContain('형성 순서'); // RELATIVE_AGE_NOTICE
     expect(text()).toMatch(/미션\s*1\s*\/\s*6/);
-    expect(findButton('업데이트 내역 보기')).toBeTruthy();
+    // 헤더의 업데이트 내역 버튼 (어느 화면에서나 접근)
+    expect(findButton('업데이트 내역')).toBeTruthy();
     expect(findButton('조사 시작')).toBeTruthy();
   });
 
-  it('업데이트 내역 공개/닫기 (aria-expanded 전환)', () => {
-    const toggle = findButton('업데이트 내역 보기')!;
+  it('업데이트 내역 모달 열기/닫기 (헤더 버튼 → 모달)', () => {
+    const toggle = findButton('업데이트 내역')!;
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    clickButton('업데이트 내역 보기');
-    const open = findButton('업데이트 내역 닫기')!;
-    expect(open.getAttribute('aria-expanded')).toBe('true');
+    // 헤더 버튼 클릭 → 모달 열림
+    clickButton('업데이트 내역');
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
     // 사양서 18절 4행 내역 표시
     expect(text()).toContain('최초 MVP 설계');
-    clickButton('업데이트 내역 닫기');
-    expect(findButton('업데이트 내역 보기')).toBeTruthy();
+    // 닫기 버튼으로 모달 닫기
+    clickButton('닫기');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(text()).not.toContain('최초 MVP 설계');
+  });
+
+  it('업데이트 내역은 미션 진행 중 화면에서도 접근 가능 (헤더 고정)', () => {
+    // intro → observe로 이동해도 헤더 버튼이 남아있어야 함
+    clickButton('조사 시작');
+    expect(findButton('업데이트 내역')).toBeTruthy();
+    clickButton('관찰 완료'); // order-first
+    expect(findButton('업데이트 내역')).toBeTruthy();
+    // 진행 중에도 내역 열람 가능
+    clickButton('업데이트 내역');
+    expect(text()).toContain('최초 MVP 설계');
   });
 
   it('핵심 흐름 m0: intro → observe → order-first → clues → events → hypothesis → result', () => {
