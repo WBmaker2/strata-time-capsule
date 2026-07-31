@@ -138,15 +138,21 @@ export function HypothesisPanel({
         <label htmlFor="st-note-input" className="st-block-title">
           회고 문장 완성하기
         </label>
-        <p className="st-note-template" aria-hidden="true">{NOTE_TEMPLATE}</p>
+        <p id="st-note-template" className="st-note-template" aria-hidden="true">
+          {NOTE_TEMPLATE}
+        </p>
         <textarea
           id="st-note-input"
+          name="hypothesis-note"
           className="st-note-input"
           value={note}
           onChange={(e) => onNoteChange(e.target.value)}
           placeholder={NOTE_TEMPLATE}
           rows={3}
           disabled={submitted}
+          autoComplete="off"
+          spellCheck={false}
+          aria-describedby="st-note-template"
         />
       </div>
 

@@ -16,6 +16,7 @@ import { OrderingPanel } from './OrderingPanel';
 import { ResultCard } from './ResultCard';
 import { RELATIVE_AGE_NOTICE } from '@/data/feedbackRules';
 import { UPDATE_LOG } from '@/data/updateLog';
+import { checkOrder, pickFeedback } from '@/lib/strataValidation';
 
 const NOTE_TEMPLATE = '나는 ___ 단서 때문에 ___의 순서를 ___에서 ___로 바꾸었어요.';
 
@@ -41,6 +42,12 @@ export function StrataTimeCapsuleApp() {
   const [updateLogOpen, setUpdateLogOpen] = useState(false);
   const [eventsSubmitted, setEventsSubmitted] = useState(false);
   const [hypothesisSubmitted, setHypothesisSubmitted] = useState(false);
+  // "처음부터" 확인 모달 (파괴적 액션 보호 - 가이드라인 Navigation & State)
+  const [pendingReset, setPendingReset] = useState<null | (() => void)>(null);
+  const confirmReset = (doReset: () => void) => setPendingReset(() => doReset);
+  // 순서 점검 피드백 (사양서 10.3 관찰 유도 - F1)
+  const [orderFeedback, setOrderFeedback] = useState<string | null>(null);
+  const [feedbackStage, setFeedbackStage] = useState<'first' | 'final' | null>(null);
 
   // 미션이 바뀌면 로컬 초안 초기화
   useEffect(() => {
@@ -55,6 +62,8 @@ export function StrataTimeCapsuleApp() {
     setGateBlocked(false);
     setEventsSubmitted(false);
     setHypothesisSubmitted(false);
+    setOrderFeedback(null);
+    setFeedbackStage(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.missionIndex]);
 
@@ -176,9 +185,9 @@ export function StrataTimeCapsuleApp() {
   function renderClues() {
     return (
       <section className="st-clues" aria-labelledby="st-clues-heading">
-        <h2 id="st-clues-heading" className="st-page-title">단서 보관소</h2>
+        <h2 id="st-clues-heading" className="st-page-title">참고 자료 보기</h2>
         <p className="st-section-desc">
-          단서를 열어 보세요. 단서를 하나 이상 열어야 최종 순서를 제출할 수 있어요.
+          참고 자료를 하나씩 열어 보세요. 자료를 보면 더 정확한 순서를 정할 수 있어요.
         </p>
         <div className="st-layout">
           <div className="st-layout__diagram">
@@ -197,7 +206,7 @@ export function StrataTimeCapsuleApp() {
             <div className="st-clues-actions">
               {state.openedClues.length === 0 ? (
                 <p className="st-gate-hint" role="status">
-                  단서를 하나 이상 열어주세요. (열어야 최종 순서 제출 가능)
+                  참고 자료를 먼저 열어봐요. 그래야 더 정확한 순서를 정할 수 있어요!
                 </p>
               ) : !showFinalOrder ? (
                 <button
@@ -234,7 +243,7 @@ export function StrataTimeCapsuleApp() {
               selectedEventId={selectedEventId}
               onSelectEvent={(id) => setSelectedEventId(id)}
               onUndo={() => undoOrder(eventOrderDraft, setEventOrderDraft)}
-              onReset={() => setEventOrderDraft(emptyEventSlots())}
+              onReset={() => confirmReset(() => setEventOrderDraft(emptyEventSlots()))}
               onSubmit={() => {
                 const order = eventOrderDraft.filter((x): x is string => x !== null);
                 actions.submitEvents(order);
@@ -295,7 +304,7 @@ export function StrataTimeCapsuleApp() {
               openedClues={state.openedClues}
               hypothesisNote={state.hypothesisNote}
               onNext={actions.nextMission}
-              onReset={actions.reset}
+              onReset={() => confirmReset(actions.reset)}
               isLastMission={isLastMission}
             />
           </div>
@@ -324,12 +333,23 @@ export function StrataTimeCapsuleApp() {
           selectedStratumId && placeInOrder(orderDraft, setOrderDraft, selectedStratumId, i)
         }
         onUndo={() => undoOrder(orderDraft, setOrderDraft)}
-        onReset={() => setOrderDraft(emptyLayerSlots())}
+        onReset={() => confirmReset(() => setOrderDraft(emptyLayerSlots()))}
         submitLabel="1차 순서 제출"
         submitDisabled={false}
         onSubmit={() => {
           const order = orderDraft.filter((x): x is string => x !== null);
-          actions.submitFirstOrder(order);
+          const result = checkOrder(order, currentCase.acceptedOrders);
+          if (result.ok) {
+            actions.submitFirstOrder(order);
+          } else if (result.reason === 'wrong-order') {
+            // 사양서 10.3: 틀려도 다음으로 넘어가되 관찰 유도 피드백 (학습)
+            setFeedbackStage('first');
+            setOrderFeedback(
+              pickFeedback({ type: 'order-wrong', condition: 'undisturbed' }),
+            );
+          } else {
+            actions.submitFirstOrder(order);
+          }
         }}
       />
     );
@@ -350,7 +370,7 @@ export function StrataTimeCapsuleApp() {
           placeInOrder(finalOrderDraft, setFinalOrderDraft, selectedStratumId, i)
         }
         onUndo={() => undoOrder(finalOrderDraft, setFinalOrderDraft)}
-        onReset={() => setFinalOrderDraft(emptyLayerSlots())}
+        onReset={() => confirmReset(() => setFinalOrderDraft(emptyLayerSlots()))}
         submitLabel="최종 순서 제출"
         submitDisabled={gateBlocked}
         extra={
@@ -385,7 +405,17 @@ export function StrataTimeCapsuleApp() {
             return;
           }
           const order = finalOrderDraft.filter((x): x is string => x !== null);
-          actions.submitFinalOrder(order, selectedReasons);
+          const result = checkOrder(order, currentCase.acceptedOrders);
+          if (result.ok) {
+            actions.submitFinalOrder(order, selectedReasons);
+          } else if (result.reason === 'wrong-order') {
+            setFeedbackStage('final');
+            setOrderFeedback(
+              pickFeedback({ type: 'order-wrong', condition: 'undisturbed' }),
+            );
+          } else {
+            actions.submitFinalOrder(order, selectedReasons);
+          }
         }}
       />
     ) : (
@@ -396,7 +426,7 @@ export function StrataTimeCapsuleApp() {
         <>
           {body}
           <p className="st-gate-hint st-gate-hint--blocked" role="alert">
-            단서를 하나 이상 열어주세요.
+            참고 자료를 먼저 열어봐요!
           </p>
         </>
       );
@@ -418,6 +448,90 @@ export function StrataTimeCapsuleApp() {
         </p>
       </header>
       {body}
+      {pendingReset && (
+        <div
+          className="st-modal-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="st-reset-dialog-title"
+        >
+          <div className="st-modal">
+            <h2 id="st-reset-dialog-title" className="st-modal-title">
+              정말 처음부터 다시 할까요?
+            </h2>
+            <p className="st-modal-desc">지금까지 배치한 걸 모두 지워요.</p>
+            <div className="st-modal-actions">
+              <button
+                type="button"
+                className="st-button st-button--ghost"
+                autoFocus
+                onClick={() => setPendingReset(null)}
+              >
+                아니오
+              </button>
+              <button
+                type="button"
+                className="st-button st-button--primary"
+                onClick={() => {
+                  pendingReset();
+                  setPendingReset(null);
+                }}
+              >
+                네, 처음부터
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* 순서 점검 피드백 모달 (사양서 10.3 관찰 유도 - F1)
+          틀려도 다음으로 넘어갈 수 있게 하되, 한 번 더 살펴보게 유도. */}
+      {orderFeedback && (
+        <div
+          className="st-modal-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="st-feedback-dialog-title"
+        >
+          <div className="st-modal">
+            <h2 id="st-feedback-dialog-title" className="st-modal-title">
+              순서를 다시 살펴볼까요?
+            </h2>
+            <p className="st-modal-desc">{orderFeedback}</p>
+            <div className="st-modal-actions">
+              <button
+                type="button"
+                className="st-button st-button--ghost"
+                onClick={() => {
+                  setOrderFeedback(null);
+                  setFeedbackStage(null);
+                }}
+              >
+                다시 해볼래요
+              </button>
+              <button
+                type="button"
+                className="st-button st-button--primary"
+                autoFocus
+                onClick={() => {
+                  const order =
+                    feedbackStage === 'final'
+                      ? finalOrderDraft.filter((x): x is string => x !== null)
+                      : orderDraft.filter((x): x is string => x !== null);
+                  if (feedbackStage === 'final') {
+                    actions.submitFinalOrder(order, selectedReasons);
+                  } else {
+                    actions.submitFirstOrder(order);
+                  }
+                  setOrderFeedback(null);
+                  setFeedbackStage(null);
+                }}
+              >
+                그래도 계속할래요
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

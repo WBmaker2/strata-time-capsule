@@ -46,9 +46,9 @@ export function FossilCluePanel({ fossils, strata, openedClues, onOpenClue }: Pr
 
   return (
     <section className="st-fossil-panel" aria-labelledby="st-fossil-heading">
-      <h3 id="st-fossil-heading" className="st-section-title">단서 보관소</h3>
+      <h3 id="st-fossil-heading" className="st-section-title">참고 자료</h3>
       <p className="st-section-desc">
-        단서를 하나씩 열어 보세요. 같은 화석은 층을 비교하는 단서지만, 정확한 나이를 직접 알려 주지는 않아요.
+        하나씩 열어 보세요. 같은 화석이 들어있는 층끼리 비슷한 시기일 수 있어요. 하지만 화석만으로 정확한 나이는 알 수 없어요.
       </p>
       <ul className="st-fossil-list">
         {fossils.map((fossil) => {
@@ -79,9 +79,9 @@ export function FossilCluePanel({ fossils, strata, openedClues, onOpenClue }: Pr
                   type="button"
                   className="st-button st-fossil-open-btn"
                   onClick={() => onOpenClue(fossil.id)}
-                  aria-label={`${fossil.label} 단서 열기`}
+                  aria-label={`${fossil.label} 참고 자료 열기`}
                 >
-                  단서 열기
+                  참고 자료 열기
                 </button>
               ) : (
                 <div className="st-fossil-opened">

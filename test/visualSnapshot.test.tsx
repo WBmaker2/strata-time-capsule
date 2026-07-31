@@ -22,9 +22,10 @@ function clickByText(container: HTMLElement, text: string) {
   if (!btn) throw new Error(`버튼 없음: "${text}". 있던 버튼: ${Array.from(container.querySelectorAll('button')).map(b=>b.textContent?.slice(0,20)).join('|')}`);
   act(() => btn.click());
 }
-function placeAll(container: HTMLElement, cardClass: string) {
+function placeAll(container: HTMLElement, cardClass: string, reverse = false) {
   const cards = Array.from(container.querySelectorAll(`button.${cardClass}`)) as HTMLButtonElement[];
-  for (const card of cards) {
+  const ordered = reverse ? [...cards].reverse() : cards;
+  for (const card of ordered) {
     act(() => card.click());
     const slot = (Array.from(container.querySelectorAll('button.st-slot')) as HTMLButtonElement[])
       .find((s) => (s.textContent ?? '').includes('빈 칸'));
@@ -69,16 +70,16 @@ describe('시각 단서 캡처 (사양서 11, 12절)', () => {
     expect(container.textContent).toContain('나중 형성');
   });
 
-  it('clues 게이트: 단서 0개일 때 차단 메시지, 열면 최종 순서 버튼', () => {
+  it('clues 게이트: 참고 자료 0개일 때 차단 메시지, 열면 최종 순서 버튼', () => {
     const { container } = mountApp();
     clickByText(container, '조사 시작');
     clickByText(container, '관찰 완료');
-    placeAll(container, 'st-stratum-card');
+    placeAll(container, 'st-stratum-card', true);
     clickByText(container, '1차 순서 제출');
     // 게이트 메시지
-    expect(container.textContent).toContain('단서를 하나 이상 열어주세요');
-    // 단서 열기
-    clickByText(container, '단서 열기');
+    expect(container.textContent).toContain('참고 자료를 먼저 열어봐요');
+    // 참고 자료 열기
+    clickByText(container, '참고 자료 열기');
     // 이제 최종 순서 버튼 노출
     expect(Array.from(container.querySelectorAll('button')).some(b => (b.textContent??'').includes('최종 순서 세우기'))).toBe(true);
   });
@@ -87,11 +88,11 @@ describe('시각 단서 캡처 (사양서 11, 12절)', () => {
     const { container } = mountApp();
     clickByText(container, '조사 시작');
     clickByText(container, '관찰 완료');
-    placeAll(container, 'st-stratum-card');
+    placeAll(container, 'st-stratum-card', true);
     clickByText(container, '1차 순서 제출');
-    clickByText(container, '단서 열기');
+    clickByText(container, '참고 자료 열기');
     clickByText(container, '최종 순서 세우기');
-    placeAll(container, 'st-stratum-card');
+    placeAll(container, 'st-stratum-card', true);
     clickByText(container, '최종 순서 제출');
     // 사건 순서
     placeAll(container, 'st-event-card');

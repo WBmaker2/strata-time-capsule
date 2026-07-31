@@ -39,7 +39,7 @@ export function ResultCard({
   onReset,
   isLastMission,
 }: Props) {
-  const [copied, setCopied] = useState(false);
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
 
   const finalOrder = finalHypothesis?.order ?? [];
   const firstOrder = firstHypothesis?.order ?? [];
@@ -68,11 +68,11 @@ export function ResultCard({
 
   const summaryLines = [
     `[지층 시간 캡슐 결과] ${currentCase.title}`,
-    `복원한 순서(먼저→나중): ${finalNames.join(' → ') || '(없음)'}`,
-    `사용한 단서: ${[...fossilNames, ...eventNames].join(', ') || '없음'}`,
+    `내가 찾은 순서(먼저→나중): ${finalNames.join(' → ') || '(없음)'}`,
+    `활용한 참고 자료: ${[...fossilNames, ...eventNames].join(', ') || '없음'}`,
     ordersDiffer
-      ? `처음 생각(먼저→나중): ${firstNames.join(' → ')} → 최종으로 바꿈`
-      : `처음 생각과 최종 순서가 같아요.`,
+      ? `처음 생각(먼저→나중): ${firstNames.join(' → ')} → 지금 생각으로 바꿈`
+      : `처음 생각과 지금 생각이 같아요.`,
     `근거: ${finalHypothesis?.reasons
       .map((id) => REASON_BY_ID[id]?.label ?? id)
       .join(', ') || '없음'}`,
@@ -83,23 +83,28 @@ export function ResultCard({
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(summaryText);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
+      setCopyState('copied');
+      window.setTimeout(() => setCopyState('idle'), 2000);
     } catch {
-      setCopied(false);
+      setCopyState('failed');
+      window.setTimeout(() => setCopyState('idle'), 3000);
     }
   };
 
   return (
     <section className="st-result-card" aria-labelledby="st-result-heading">
-      <h3 id="st-result-heading" className="st-section-title">결과 카드</h3>
+      <h3 id="st-result-heading" className="st-section-title">
+        🎉 결과 카드
+      </h3>
       <p className="st-result-cheer">
-        조사를 마쳤어요! 그림만 보지 않고 단서와 위치를 함께 살핀 점이 훌륭해요.
+        {fossilNames.length + eventNames.length > 0
+          ? '멋지게 해냈어요! 참고 자료를 활용해 순서를 찾아낸 점이 정말 훌륭해요.'
+          : '멋지게 해냈어요! 그림만 보지 않고 위치를 꼼꼼히 살폈어요.'}
       </p>
 
       <div className="st-result-body">
         <div className="st-result-row">
-          <span className="st-result-label">복원한 순서</span>
+          <span className="st-result-label">내가 찾은 순서</span>
           <span className="st-result-value">
             {finalNames.length === 0 ? (
               '(순서 없음)'
@@ -121,60 +126,77 @@ export function ResultCard({
         </div>
 
         <div className="st-result-row">
-          <span className="st-result-label">사용한 단서</span>
+          <span className="st-result-label">활용한 참고 자료</span>
           <span className="st-result-value">
             {fossilNames.length === 0 && eventNames.length === 0
-              ? '열어 본 단서가 없어요.'
+              ? '연 참고 자료가 없어요.'
               : [...fossilNames, ...eventNames].join(', ')}
           </span>
         </div>
 
         <div className={`st-result-row${ordersDiffer ? ' st-result-row--changed' : ''}`}>
-          <span className="st-result-label">처음 생각과 달라진 점</span>
+          <span className="st-result-label">처음 생각 vs 지금 생각</span>
           <span className="st-result-value">
             {ordersDiffer ? (
               <>
                 처음에는 <strong>{firstNames.join(' → ')}</strong>라 생각했어요.
                 <br />
-                단서를 보고 <strong>{finalNames.join(' → ')}</strong>(으)로 바꾸었어요.
+                참고 자료를 보고 <strong>{finalNames.join(' → ')}</strong>(으)로 바꾸었어요.
               </>
             ) : firstOrder.length === 0 ? (
-              '1차 순서 기록이 없어요.'
+              '처음 생각 기록이 없어요.'
             ) : (
-              '처음 생각과 최종 순서가 같아요.'
+              '처음 생각과 지금 생각이 같아요.'
             )}
           </span>
         </div>
 
         {(hasAmbiguity || usedInsufficient) && (
           <div className="st-result-row st-result-row--note">
-            <span className="st-result-label">판단을 보류한 구간</span>
+            <span className="st-result-label">확실히 모르는 구간</span>
             <span className="st-result-value">
               {hasAmbiguity
-                ? '이 미션에는 자료만으로 순서를 확정할 수 없는 구간이 있어요. 정확한 나이는 알 수 없어요.'
-                : '판단 보류 근거를 선택했어요.'}
+                ? '이 미션에는 자료만으로는 순서를 확정할 수 없는 구간이 있어요. 정확한 나이는 알 수 없어요.'
+                : '판단 보류를 선택했어요.'}
             </span>
           </div>
         )}
 
         <div className="st-result-row st-result-row--note-text">
-          <span className="st-result-label">내 회고</span>
-          <span className="st-result-value">{hypothesisNote || '(회고 문장을 작성하지 않았어요)'}</span>
+          <span className="st-result-label">내가 쓴 회고</span>
+          <span className="st-result-value">{hypothesisNote || '(회고를 아직 안 썼어요)'}</span>
         </div>
       </div>
 
-      <div className="st-reflection" aria-labelledby="st-reflection-heading">
-        <h4 id="st-reflection-heading" className="st-block-title">더 생각해 보기</h4>
+      <details className="st-reflection">
+        <summary id="st-reflection-heading" className="st-block-title st-reflection-toggle">
+          더 생각해 보기 ▼
+        </summary>
         <ul className="st-reflection-list">
           {REFLECTION_PROMPTS.map((p, i) => (
             <li key={i}>{p}</li>
           ))}
         </ul>
-      </div>
+      </details>
 
       <div className="st-result-actions">
-        <button type="button" className="st-button st-button--ghost" onClick={handleCopy}>
-          {copied ? '✓ 복사됨' : '결과 복사'}
+        {/* 스크린리더에 복사 결과 알림 (가이드라인 Accessibility - aria-live) */}
+        <span className="st-sr-only" role="status" aria-live="polite">
+          {copyState === 'copied' ? '결과가 복사되었어요.' : copyState === 'failed' ? '복사에 실패했어요. 길게 눌러 직접 복사해 보세요.' : ''}
+        </span>
+        <button
+          type="button"
+          className="st-button st-button--ghost"
+          onClick={handleCopy}
+          aria-label={
+            copyState === 'copied'
+              ? '결과 복사됨'
+              : copyState === 'failed'
+                ? '결과 복사 실패, 다시 시도'
+                : '결과 텍스트 복사'
+          }
+        >
+          {copyState === 'copied' ? '✓ 복사됨' : copyState === 'failed' ? '다시 복사' : '결과 복사'}
         </button>
         {onReset && (
           <button type="button" className="st-button st-button--ghost" onClick={onReset}>

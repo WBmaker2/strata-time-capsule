@@ -29,10 +29,13 @@ function unmount() {
   document.body.replaceChildren();
 }
 
-// 텍스트로 버튼 찾기 (텍스트 노드를 포함한 button).
-function findButton(text: string): HTMLButtonElement | undefined {
+// 텍스트(문자열 포함 매칭) 또는 정규식으로 버튼 찾기.
+function findButton(text: string | RegExp): HTMLButtonElement | undefined {
   const buttons = Array.from(container.querySelectorAll('button'));
-  return buttons.find((b) => (b.textContent ?? '').includes(text));
+  return buttons.find((b) => {
+    const t = b.textContent ?? '';
+    return typeof text === 'string' ? t.includes(text) : text.test(t);
+  });
 }
 
 function clickButton(text: string) {
@@ -53,12 +56,14 @@ function clickNextEmptySlot(): boolean {
   return true;
 }
 
-// 모든 층 카드를 빈 칸에 순서대로 배치.
-function placeAllLayerCards() {
+// 모든 층 카드를 빈 칸에 배치.
+// reverse=true면 아래층부터(정답 순서: 오래된→새로운). DOM은 위→아래 렌더링이므로 역순 순회.
+function placeAllLayerCards(reverse = false) {
   const cards = Array.from(
     container.querySelectorAll('button.st-stratum-card'),
   ) as HTMLButtonElement[];
-  for (const card of cards) {
+  const ordered = reverse ? [...cards].reverse() : cards;
+  for (const card of ordered) {
     act(() => card.click());
     if (!clickNextEmptySlot()) break;
   }
@@ -112,33 +117,33 @@ describe('앱 통합 스모크 (사양서 15.4)', () => {
     clickButton('관찰 완료');
     expect(text()).toContain('1차 순서 제출');
 
-    // 1차 순서: m0는 3개 층. 카드-칸 단계형 배치.
+    // 1차 순서: m0는 3개 층. 정답 순서(아래→중간→위)로 배치.
     const layerCards = Array.from(
       container.querySelectorAll('button.st-stratum-card'),
     ) as HTMLButtonElement[];
     expect(layerCards.length).toBe(3);
-    placeAllLayerCards();
+    placeAllLayerCards(true);
 
-    // 1차 순서 제출 → clues
+    // 1차 순서 제출 → clues (정답이므로 피드백 모달 없이 진행)
     clickButton('1차 순서 제출');
-    // 사양서 11.2 게이트: 단서 0개일 때 "최종 순서 세우기" 버튼은 안내로 대체됨
-    expect(text()).toContain('단서를 하나 이상 열어주세요');
+    // 사양서 11.2 게이트: 참고 자료 0개일 때 "최종 순서 세우기" 버튼은 안내로 대체됨
+    expect(text()).toContain('참고 자료를 먼저 열어봐요');
     expect(findButton('최종 순서 세우기')).toBeFalsy();
 
-    // 단서 하나 열기 (FossilCluePanel의 "단서 열기" 버튼)
-    const openClueBtn = findButton('단서 열기');
+    // 참고 자료 하나 열기 (FossilCluePanel의 "참고 자료 열기" 버튼)
+    const openClueBtn = findButton(/참고 자료 열기/);
     expect(openClueBtn).toBeTruthy();
     act(() => openClueBtn!.click());
 
-    // 단서를 열면 게이트 통과 → "최종 순서 세우기" 버튼 노출
+    // 참고 자료를 열면 게이트 통과 → "최종 순서 세우기" 버튼 노출
     expect(findButton('최종 순서 세우기')).toBeTruthy();
 
     // 최종 순서 세우기 → final ordering 화면
     clickButton('최종 순서 세우기');
     expect(text()).toContain('최종 순서 제출');
 
-    // 최종 순서도 동일하게 배치 (화면 전환으로 초안 초기화)
-    placeAllLayerCards();
+    // 최종 순서도 정답 순서로 배치 (화면 전환으로 초안 초기화)
+    placeAllLayerCards(true);
 
     // 최종 순서 제출 → events
     clickButton('최종 순서 제출');
@@ -168,6 +173,38 @@ describe('앱 통합 스모크 (사양서 15.4)', () => {
     // 키보드 선택 가능한 층(role=button + tabIndex) 존재
     const selectableLayers = container.querySelectorAll('[role="button"][tabindex="0"], g[role="button"]');
     expect(selectableLayers.length).toBeGreaterThan(0);
+  });
+
+  it('F1: 순서 틀리면 관찰 유도 피드백 모달 (사양서 10.3)', () => {
+    clickButton('조사 시작');
+    clickButton('관찰 완료');
+    // 역순 아닌 DOM 순서(위→중간→아래) 배치 = 틀린 순서
+    placeAllLayerCards(false);
+    clickButton('1차 순서 제출');
+    // 피드백 모달: 관찰 유도 문구 + 두 버튼
+    expect(text()).toContain('순서를 다시 살펴볼까요?');
+    expect(text()).toContain('뒤집히지 않았어요'); // pickFeedback 관찰 유도
+    expect(findButton('다시 해볼래요')).toBeTruthy();
+    expect(findButton('그래도 계속할래요')).toBeTruthy();
+    // "그래도 계속할래요" → 다음 단계로 진행 허용 (학습 목적)
+    clickButton('그래도 계속할래요');
+    expect(text()).toContain('참고 자료'); // clues 단계 진입
+  });
+
+  it('C3: "처음부터" 누르면 확인 다이얼로그 (파괴적 액션 보호)', () => {
+    clickButton('조사 시작');
+    clickButton('관찰 완료');
+    placeAllLayerCards(true);
+    // 배치 후 "처음부터" 클릭
+    clickButton('처음부터');
+    // 확인 모달 노출
+    expect(text()).toContain('정말 처음부터 다시 할까요?');
+    expect(findButton('아니오')).toBeTruthy();
+    expect(findButton('네, 처음부터')).toBeTruthy();
+    // "아니오" → 모달 닫힘, 배치 유지
+    clickButton('아니오');
+    expect(findButton('1차 순서 제출')).toBeTruthy();
+    expect(text()).not.toContain('정말 처음부터');
   });
 
   it('새로고침(재마운트) 후 초기 상태로 복원 - 서버 없음', () => {
