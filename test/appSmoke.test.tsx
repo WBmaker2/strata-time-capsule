@@ -104,12 +104,13 @@ describe('앱 통합 스모크 (사양서 15.4)', () => {
     // 헤더 버튼 클릭 → 모달 열림
     clickButton('업데이트 내역');
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
-    // 사양서 18절 4행 내역 표시
-    expect(text()).toContain('최초 MVP 설계');
+    // 사양서 18절 내역 표시 (최근 변경 + 처음 만든 날)
+    expect(text()).toContain('처음으로 돌아가는 버튼'); // 가장 최근
+    expect(text()).toContain('처음 만든 날'); // 가장 오래된
     // 닫기 버튼으로 모달 닫기
     clickButton('닫기');
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    expect(text()).not.toContain('최초 MVP 설계');
+    expect(text()).not.toContain('처음 만든 날');
   });
 
   it('업데이트 내역은 미션 진행 중 화면에서도 접근 가능 (헤더 고정)', () => {
@@ -120,7 +121,7 @@ describe('앱 통합 스모크 (사양서 15.4)', () => {
     expect(findButton('업데이트 내역')).toBeTruthy();
     // 진행 중에도 내역 열람 가능
     clickButton('업데이트 내역');
-    expect(text()).toContain('최초 MVP 설계');
+    expect(text()).toContain('처음 만든 날');
   });
 
   it('핵심 흐름 m0: intro → observe → order-first → clues → events → hypothesis → result', () => {
