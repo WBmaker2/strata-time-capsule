@@ -283,6 +283,7 @@ export function StrataTimeCapsuleApp() {
               hypothesisNote={state.hypothesisNote}
               onNext={actions.nextMission}
               onReset={() => confirmReset(actions.reset)}
+              onHome={actions.restartAll}
               isLastMission={isLastMission}
             />
           </div>
