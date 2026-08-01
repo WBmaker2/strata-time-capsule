@@ -30,6 +30,7 @@ export function useStrataInvestigation() {
       submitHypothesis: (note: string) => dispatch({ type: 'submit-hypothesis', note }),
       nextMission: () => dispatch({ type: 'next-mission' }),
       reset: () => dispatch({ type: 'reset' }),
+      restartAll: () => dispatch({ type: 'restart-all' }),
     }),
     [],
   );

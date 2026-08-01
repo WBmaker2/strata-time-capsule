@@ -21,6 +21,8 @@ type Props = {
   hypothesisNote: string;
   onNext: () => void;
   onReset?: () => void;
+  /** 마지막 미션에서 모든 미션을 처음으로 되돌림 (홈으로 돌아가기). */
+  onHome?: () => void;
   isLastMission: boolean;
 };
 
@@ -37,6 +39,7 @@ export function ResultCard({
   hypothesisNote,
   onNext,
   onReset,
+  onHome,
   isLastMission,
 }: Props) {
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
@@ -203,18 +206,30 @@ export function ResultCard({
             이 미션 다시
           </button>
         )}
-        <button
-          type="button"
-          className="st-button st-button--primary"
-          onClick={onNext}
-          disabled={isLastMission}
-        >
-          {isLastMission ? '마지막 미션입니다' : '다음 미션 →'}
-        </button>
+        {isLastMission ? (
+          // 마지막 미션: 다음 미션 대신 '처음으로 돌아가기' (홈).
+          onHome && (
+            <button
+              type="button"
+              className="st-button st-button--primary"
+              onClick={onHome}
+            >
+              🏠 처음으로 돌아가기
+            </button>
+          )
+        ) : (
+          <button
+            type="button"
+            className="st-button st-button--primary"
+            onClick={onNext}
+          >
+            다음 미션 →
+          </button>
+        )}
       </div>
       {isLastMission && (
         <p className="st-result-end">
-          모든 미션을 마쳤어요! 처음으로 다시 보려면 위쪽 '이 미션 다시'를 누르거나 새로고침해요.
+          모든 미션을 멋지게 마쳤어요! 🎉 처음부터 다시 하고 싶다면 '처음으로 돌아가기'를 눌러요.
         </p>
       )}
     </section>

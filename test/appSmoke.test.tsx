@@ -230,4 +230,43 @@ describe('앱 통합 스모크 (사양서 15.4)', () => {
     expect(text()).toContain('조사 시작'); // 다시 intro
     expect(text()).toContain('단면 읽기 훈련');
   });
+
+  it('마지막 미션 결과: "처음으로 돌아가기" 버튼 표시 (홈)', async () => {
+    // ResultCard를 직접 마운트 - 마지막 미션 결과 화면 시뮬레이션.
+    // 상태머신 단위 테스트가 restart-all 전이를 이미 검증하므로, 여기서는 렌더링만 확인.
+    const { ResultCard } = await import('@/features/strata-time-capsule/ResultCard');
+    const { STRATA_CASES } = await import('@/data/strataCases');
+    const lastCase = STRATA_CASES[STRATA_CASES.length - 1];
+    const c = document.createElement('div');
+    document.body.replaceChildren(c);
+    const r = createRoot(c);
+    let homeClicked = false;
+    act(() => {
+      r.render(
+        createElement(ResultCard, {
+          currentCase: lastCase,
+          firstHypothesis: null,
+          finalHypothesis: { order: [], reasons: [], note: '' },
+          eventOrder: [],
+          openedClues: [],
+          hypothesisNote: '',
+          onNext: () => {},
+          onReset: () => {},
+          onHome: () => { homeClicked = true; },
+          isLastMission: true,
+        }),
+      );
+    });
+    const t = c.textContent ?? '';
+    expect(t).toContain('처음으로 돌아가기');
+    expect(t).not.toContain('다음 미션'); // 마지막이므로 다음 미션 버튼 없음
+    // 클릭 시 onHome 호출
+    const homeBtn = Array.from(c.querySelectorAll('button')).find((b) =>
+      (b.textContent ?? '').includes('처음으로 돌아가기'),
+    );
+    expect(homeBtn).toBeTruthy();
+    act(() => homeBtn!.click());
+    expect(homeClicked).toBe(true);
+    act(() => r.unmount());
+  });
 });

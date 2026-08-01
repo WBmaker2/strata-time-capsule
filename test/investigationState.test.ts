@@ -115,4 +115,17 @@ describe('investigationState 단계 전이 (사양서 8, 15.4)', () => {
     s = transition(s, { type: 'open-clue', clueId: 'f-shell' });
     expect(s.openedClues).toEqual(['f-trilobite', 'f-shell']);
   });
+
+  it('restart-all: 마지막 미션에서 모든 미션을 처음(미션 1)으로 되돌림 (홈)', () => {
+    // 마지막 미션(m5) result 상태까지 이동
+    let s = base();
+    s = { ...s, missionIndex: s.missionCount - 1, phase: 'result' };
+    s = transition(s, { type: 'restart-all' });
+    // 미션 1(m0) intro로 리셋, per-mission 상태 초기화
+    expect(s.missionIndex).toBe(0);
+    expect(s.phase).toBe('intro');
+    expect(s.firstHypothesis).toBeNull();
+    expect(s.finalHypothesis).toBeNull();
+    expect(s.openedClues).toEqual([]);
+  });
 });

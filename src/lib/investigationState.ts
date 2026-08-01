@@ -39,7 +39,8 @@ export type InvestigationAction =
   | { type: 'submit-events'; eventOrder: string[] }
   | { type: 'submit-hypothesis'; note: string }
   | { type: 'next-mission' }
-  | { type: 'reset' };
+  | { type: 'reset' }
+  | { type: 'restart-all' };
 
 /**
  * 사양서 8절 초기 상태 생성. mission0/intro에서 시작, 모든 가설·단서 비움.
@@ -88,6 +89,7 @@ function resetPerMission(state: InvestigationState, phase: MissionPhase): Invest
  *  - submit-hypothesis: hypothesis → result (note 저장)
  *  - next-mission:      result에서 다음 미션으로. 마지막 미션이면 no-op.
  *  - reset:             같은 미션 intro로 리셋.
+ *  - restart-all:       모든 미션을 처음(미션 1 intro)으로 되돌림 - 홈으로 돌아가기.
  *
  * 부적절 phase의 액션은 state를 그대로 반환(방어적 no-op).
  */
@@ -142,6 +144,10 @@ export function transition(state: InvestigationState, action: InvestigationActio
 
     case 'reset':
       return resetPerMission(state, 'intro');
+
+    case 'restart-all':
+      // 모든 미션을 처음(미션 1 intro)으로 되돌림 - 홈으로 돌아가기.
+      return resetPerMission({ ...state, missionIndex: 0 }, 'intro');
 
     default: {
       // exhaustiveness 검증: 모든 variant를 case로 다뤘으므로 action은 never.
