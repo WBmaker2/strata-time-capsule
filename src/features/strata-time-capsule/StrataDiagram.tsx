@@ -37,23 +37,34 @@ function FossilIcon({ fossilId, x, y }: { fossilId: string; x: number; y: number
   const stroke = 'rgba(20,20,30,0.85)';
   switch (fossilId) {
     case 'f-trilobite':
-      // 삼엽충: 세로로 긴 몸, 중심축(axial lobe), 가로 마디(thorax),
-      // 둥근 머리(cephalon), 둥근 꼬리(pygidium).
+      // 삼엽충 (등껍질 위에서 본 모양). 출처: Wikipedia/영국지질조사국(BGS) 형태.
+      // 가로로 긴 타원(길이:너비≈2:1), 머리쪽이 약간 넓은 알 모양.
+      // 머리(cephalon)는 넓은 반원 + 양옆 눈 혹, 몸통(thorax)은 가로 마디,
+      // 꼬리(pygidium)는 부챗살. 중심에 axial lobe(가운데 엽).
       return (
         <g key={fossilId} transform={`translate(${x} ${y})`} aria-label={label} role="img">
-          {/* 세로로 긴 몸체 외곽 */}
-          <ellipse cx="0" cy="0" rx="2.2" ry="3.2" fill="none" stroke={stroke} strokeWidth="0.7" />
-          {/* 중심축 (삼엽의 가운데 엽) */}
-          <line x1="0" y1="-2.6" x2="0" y2="2.6" stroke={stroke} strokeWidth="0.5" />
-          {/* 가로 마디 (몸통 체절) */}
-          <line x1="-2" y1="-1.3" x2="2" y2="-1.3" stroke={stroke} strokeWidth="0.5" />
-          <line x1="-2.1" y1="-0.4" x2="2.1" y2="-0.4" stroke={stroke} strokeWidth="0.5" />
-          <line x1="-2.1" y1="0.5" x2="2.1" y2="0.5" stroke={stroke} strokeWidth="0.5" />
-          <line x1="-2" y1="1.4" x2="2" y2="1.4" stroke={stroke} strokeWidth="0.5" />
-          {/* 둥근 머리 (cephalon) */}
-          <path d="M -1.8 -2.4 Q 0 -3.6 1.8 -2.4" fill="none" stroke={stroke} strokeWidth="0.6" />
-          {/* 둥근 꼬리 (pygidium) */}
-          <path d="M -1.8 2.4 Q 0 3.6 1.8 2.4" fill="none" stroke={stroke} strokeWidth="0.6" />
+          {/* 전체 외곽: 가로로 긴 알 모양 (머리쪽이 약간 뭉툭) */}
+          <path
+            d="M -4 0 Q -3.6 -2.4 0 -2.4 Q 3.6 -2.4 4 0 Q 3.6 2.4 0 2.4 Q -3.6 2.4 -4 0 Z"
+            fill="none"
+            stroke={stroke}
+            strokeWidth="0.7"
+          />
+          {/* 머리(cephalon): 왼쪽 넓은 반원 방패 + 경계선 */}
+          <path d="M -4 0 Q -3.8 -2.2 -2.4 -2.2 L -2.4 2.2 Q -3.8 2.2 -4 0 Z" fill="none" stroke={stroke} strokeWidth="0.5" />
+          {/* 머리의 눈(양옆 작은 혹) */}
+          <circle cx="-3.4" cy="-1.5" r="0.35" fill="none" stroke={stroke} strokeWidth="0.4" />
+          <circle cx="-3.4" cy="1.5" r="0.35" fill="none" stroke={stroke} strokeWidth="0.4" />
+          {/* 중심 axial lobe (가운데 세로 엽) */}
+          <path d="M -2.4 0 L 2.4 0" stroke={stroke} strokeWidth="0.5" opacity="0.5" />
+          {/* 몸통(thorax) 가로 마디 - 머리와 꼬리 사이 */}
+          <line x1="-2" y1="-1.9" x2="2" y2="-1.9" stroke={stroke} strokeWidth="0.4" />
+          <line x1="-2" y1="-1" x2="2" y2="-1" stroke={stroke} strokeWidth="0.4" />
+          <line x1="-2" y1="-0.1" x2="2" y2="-0.1" stroke={stroke} strokeWidth="0.4" />
+          <line x1="-2" y1="0.8" x2="2" y2="0.8" stroke={stroke} strokeWidth="0.4" />
+          <line x1="-2" y1="1.7" x2="2" y2="1.7" stroke={stroke} strokeWidth="0.4" />
+          {/* 꼬리(pygidium): 오른쪽 부챗살 반원 + 경계선 */}
+          <path d="M 2.4 -2.2 Q 3.8 -2.2 4 0 Q 3.8 2.2 2.4 2.2" fill="none" stroke={stroke} strokeWidth="0.5" />
         </g>
       );
     case 'f-shell':

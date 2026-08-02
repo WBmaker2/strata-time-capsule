@@ -24,10 +24,57 @@ function appearsInNames(fossil: FossilClue, strata: Stratum[]): string {
   return names.join(', ');
 }
 
-function FossilEmoji(fossilId: string): string {
+/** 화석 글리프. 삼엽충은 과학적으로 정확한 SVG 아이콘, 그 외는 이모지. */
+function FossilGlyph(fossilId: string): JSX.Element | string {
+  if (fossilId === 'f-trilobite') {
+    // 삼엽충 (등껍질 위에서 본 모양). 출처: Wikipedia/영국지질조사국(BGS) 형태.
+    // 길이:너비≈2:1 알 모양, 넓은 반원 머리(cephalon)+양옆 눈,
+    // 몸통(thorax) 가로 마디, 부챗살 꼬리(pygidium), 중심 axial lobe.
+    return (
+      <svg
+        className="st-trilobite-icon"
+        viewBox="-24 -16 48 32"
+        width="32"
+        height="24"
+        aria-hidden="true"
+        role="img"
+      >
+        {/* 전체 외곽: 가로로 긴 알 모양 */}
+        <path
+          d="M -22 0 Q -20 -14 0 -14 Q 20 -14 22 0 Q 20 14 0 14 Q -20 14 -22 0 Z"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+        />
+        {/* 머리(cephalon): 왼쪽 넓은 반원 방패 + 경계선 */}
+        <path
+          d="M -22 0 Q -21 -13 -13 -13 L -13 13 Q -21 13 -22 0 Z"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.2"
+        />
+        {/* 머리의 눈(양옆 작은 혹) */}
+        <circle cx="-18" cy="-8" r="2" fill="none" stroke="currentColor" strokeWidth="1" />
+        <circle cx="-18" cy="8" r="2" fill="none" stroke="currentColor" strokeWidth="1" />
+        {/* 중심 axial lobe (가운데 세로 엽) */}
+        <path d="M -13 0 L 14 0" stroke="currentColor" strokeWidth="1.2" opacity="0.45" />
+        {/* 몸통(thorax) 가로 마디 */}
+        <line x1="-11" y1="-11" x2="11" y2="-11" stroke="currentColor" strokeWidth="1" />
+        <line x1="-11" y1="-6" x2="12" y2="-6" stroke="currentColor" strokeWidth="1" />
+        <line x1="-11" y1="-1" x2="12" y2="-1" stroke="currentColor" strokeWidth="1" />
+        <line x1="-11" y1="4" x2="12" y2="4" stroke="currentColor" strokeWidth="1" />
+        <line x1="-11" y1="9" x2="11" y2="9" stroke="currentColor" strokeWidth="1" />
+        {/* 꼬리(pygidium): 오른쪽 부챗살 반원 + 경계선 */}
+        <path
+          d="M 14 -13 Q 21 -13 22 0 Q 21 13 14 13"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.2"
+        />
+      </svg>
+    );
+  }
   switch (fossilId) {
-    case 'f-trilobite':
-      return '🐛';
     case 'f-shell':
       return '🐚';
     case 'f-leaf':
@@ -60,7 +107,7 @@ export function FossilCluePanel({ fossils, strata, openedClues, onOpenClue }: Pr
             <li key={fossil.id} className={`st-fossil-item${isWarning ? ' st-fossil-item--warn' : ''}`}>
               <div className="st-fossil-head">
                 <span className="st-fossil-icon" aria-hidden="true">
-                  {FossilEmoji(fossil.id)}
+                  {FossilGlyph(fossil.id)}
                 </span>
                 <span className="st-fossil-label">{fossil.label}</span>
                 {isOpened ? (
