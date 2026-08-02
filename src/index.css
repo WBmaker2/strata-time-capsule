@@ -622,6 +622,17 @@ body {
 
 .st-fossil-icon {
   font-size: 1.3rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* 삼엽충 SVG 아이콘 - 텍스트 색상 상속, 정사각형 영역 */
+.st-trilobite-icon {
+  color: var(--st-text);
+  display: block;
+  flex-shrink: 0;
 }
 
 .st-fossil-label {
