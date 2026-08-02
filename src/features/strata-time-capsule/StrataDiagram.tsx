@@ -37,14 +37,23 @@ function FossilIcon({ fossilId, x, y }: { fossilId: string; x: number; y: number
   const stroke = 'rgba(20,20,30,0.85)';
   switch (fossilId) {
     case 'f-trilobite':
-      // 둥근 몸 여러 마디
+      // 삼엽충: 세로로 긴 몸, 중심축(axial lobe), 가로 마디(thorax),
+      // 둥근 머리(cephalon), 둥근 꼬리(pygidium).
       return (
         <g key={fossilId} transform={`translate(${x} ${y})`} aria-label={label} role="img">
-          <ellipse cx="0" cy="0" rx="3" ry="2" fill="none" stroke={stroke} strokeWidth="0.7" />
-          <line x1="-2" y1="0" x2="2" y2="0" stroke={stroke} strokeWidth="0.5" />
-          <line x1="-1.5" y1="-1.4" x2="-1.5" y2="1.4" stroke={stroke} strokeWidth="0.4" />
-          <line x1="0" y1="-1.7" x2="0" y2="1.7" stroke={stroke} strokeWidth="0.4" />
-          <line x1="1.5" y1="-1.4" x2="1.5" y2="1.4" stroke={stroke} strokeWidth="0.4" />
+          {/* 세로로 긴 몸체 외곽 */}
+          <ellipse cx="0" cy="0" rx="2.2" ry="3.2" fill="none" stroke={stroke} strokeWidth="0.7" />
+          {/* 중심축 (삼엽의 가운데 엽) */}
+          <line x1="0" y1="-2.6" x2="0" y2="2.6" stroke={stroke} strokeWidth="0.5" />
+          {/* 가로 마디 (몸통 체절) */}
+          <line x1="-2" y1="-1.3" x2="2" y2="-1.3" stroke={stroke} strokeWidth="0.4" />
+          <line x1="-2.1" y1="-0.4" x2="2.1" y2="-0.4" stroke={stroke} strokeWidth="0.4" />
+          <line x1="-2.1" y1="0.5" x2="2.1" y2="0.5" stroke={stroke} strokeWidth="0.4" />
+          <line x1="-2" y1="1.4" x2="2" y2="1.4" stroke={stroke} strokeWidth="0.4" />
+          {/* 둥근 머리 (cephalon) */}
+          <path d="M -1.8 -2.4 Q 0 -3.6 1.8 -2.4" fill="none" stroke={stroke} strokeWidth="0.6" />
+          {/* 둥근 꼬리 (pygidium) */}
+          <path d="M -1.8 2.4 Q 0 3.6 1.8 2.4" fill="none" stroke={stroke} strokeWidth="0.6" />
         </g>
       );
     case 'f-shell':
