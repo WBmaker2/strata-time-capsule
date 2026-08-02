@@ -46,10 +46,10 @@ function FossilIcon({ fossilId, x, y }: { fossilId: string; x: number; y: number
           {/* 중심축 (삼엽의 가운데 엽) */}
           <line x1="0" y1="-2.6" x2="0" y2="2.6" stroke={stroke} strokeWidth="0.5" />
           {/* 가로 마디 (몸통 체절) */}
-          <line x1="-2" y1="-1.3" x2="2" y2="-1.3" stroke={stroke} strokeWidth="0.4" />
-          <line x1="-2.1" y1="-0.4" x2="2.1" y2="-0.4" stroke={stroke} strokeWidth="0.4" />
-          <line x1="-2.1" y1="0.5" x2="2.1" y2="0.5" stroke={stroke} strokeWidth="0.4" />
-          <line x1="-2" y1="1.4" x2="2" y2="1.4" stroke={stroke} strokeWidth="0.4" />
+          <line x1="-2" y1="-1.3" x2="2" y2="-1.3" stroke={stroke} strokeWidth="0.5" />
+          <line x1="-2.1" y1="-0.4" x2="2.1" y2="-0.4" stroke={stroke} strokeWidth="0.5" />
+          <line x1="-2.1" y1="0.5" x2="2.1" y2="0.5" stroke={stroke} strokeWidth="0.5" />
+          <line x1="-2" y1="1.4" x2="2" y2="1.4" stroke={stroke} strokeWidth="0.5" />
           {/* 둥근 머리 (cephalon) */}
           <path d="M -1.8 -2.4 Q 0 -3.6 1.8 -2.4" fill="none" stroke={stroke} strokeWidth="0.6" />
           {/* 둥근 꼬리 (pygidium) */}
