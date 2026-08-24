@@ -124,7 +124,7 @@ export function OrderingPanel({
             {secondaryAction}
             <button
               type="button"
-              className="st-button st-button--primary"
+              className="st-button st-button--primary st-button--next-step"
               onClick={onSubmit}
               disabled={!ready || submitDisabled}
             >

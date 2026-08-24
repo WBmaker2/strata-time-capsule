@@ -71,13 +71,41 @@ function placeAllLayerCards(reverse = false) {
 
 // 모든 사건 카드를 빈 칸에 순서대로 배치.
 function placeAllEventCards() {
+  placeAllEventCardsInOrder(false);
+}
+
+function placeAllEventCardsInOrder(reverse = false) {
   const cards = Array.from(
     container.querySelectorAll('button.st-event-card'),
   ) as HTMLButtonElement[];
-  for (const card of cards) {
+  const ordered = reverse ? [...cards].reverse() : cards;
+  for (const card of ordered) {
     act(() => card.click());
     if (!clickNextEmptySlot()) break;
   }
+}
+
+function fillHypothesisNote(value: string) {
+  const note = container.querySelector('#st-note-input') as HTMLTextAreaElement | null;
+  if (!note) throw new Error('회고 입력란을 찾을 수 없음');
+  act(() => {
+    const setter = Object.getOwnPropertyDescriptor(
+      HTMLTextAreaElement.prototype,
+      'value',
+    )?.set;
+    setter?.call(note, value);
+    note.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+}
+
+function reachFinalOrder() {
+  clickButton('조사 시작');
+  clickButton('관찰 완료');
+  placeAllLayerCards(true);
+  clickButton('1차 순서 제출');
+  clickButton('참고 자료 열기');
+  clickButton('최종 순서 세우기');
+  placeAllLayerCards(true);
 }
 
 function text(): string {
@@ -102,7 +130,8 @@ describe('앱 통합 스모크 (사양서 15.4)', () => {
     const toggle = findButton('업데이트 내역')!;
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     // 헤더 버튼 클릭 → 모달 열림
-    clickButton('업데이트 내역');
+    toggle.focus();
+    act(() => toggle.click());
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     // 사양서 18절 내역 표시 (최근 변경 + 처음 만든 날)
     expect(text()).toContain('처음으로 돌아가는 버튼'); // 가장 최근
@@ -110,7 +139,17 @@ describe('앱 통합 스모크 (사양서 15.4)', () => {
     // 닫기 버튼으로 모달 닫기
     clickButton('닫기');
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(toggle);
     expect(text()).not.toContain('처음 만든 날');
+
+    // Escape로도 닫히고, 열었던 헤더 버튼으로 포커스가 돌아온다.
+    toggle.focus();
+    act(() => toggle.click());
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(toggle);
   });
 
   it('업데이트 내역은 미션 진행 중 화면에서도 접근 가능 (헤더 고정)', () => {
@@ -149,6 +188,7 @@ describe('앱 통합 스모크 (사양서 15.4)', () => {
     const openClueBtn = findButton(/참고 자료 열기/);
     expect(openClueBtn).toBeTruthy();
     act(() => openClueBtn!.click());
+    expect(container.querySelector('.st-fossil-detail')).toBeTruthy();
 
     // 참고 자료를 열면 게이트 통과 → "최종 순서 세우기" 버튼 노출
     expect(findButton('최종 순서 세우기')).toBeTruthy();
@@ -159,6 +199,10 @@ describe('앱 통합 스모크 (사양서 15.4)', () => {
 
     // 최종 순서도 정답 순서로 배치 (화면 전환으로 초안 초기화)
     placeAllLayerCards(true);
+
+    // m0의 필수 근거와 회고를 실제로 입력해야 결과를 볼 수 있음
+    clickButton('아래·위 위치');
+    fillHypothesisNote('아래·위 위치 단서로 오래된 층부터 순서를 정했어요.');
 
     // 최종 순서 제출 → events
     clickButton('최종 순서 제출');
@@ -181,13 +225,13 @@ describe('앱 통합 스모크 (사양서 15.4)', () => {
     expect(text()).toContain('더 생각해 보기');
   });
 
-  it('접근성: SVG 단면 role=img + 단서/근거 aria 속성 존재', () => {
+  it('접근성: 선택 가능한 SVG group과 층 선택 상태, 단서/근거 aria 속성 존재', () => {
     clickButton('조사 시작'); // observe 단계에서 단면 렌더링
-    const svgRoleImg = container.querySelectorAll('svg[role="img"], [role="img"]');
-    expect(svgRoleImg.length).toBeGreaterThan(0);
+    expect(container.querySelector('svg[role="group"]')).toBeTruthy();
     // 키보드 선택 가능한 층(role=button + tabIndex) 존재
     const selectableLayers = container.querySelectorAll('[role="button"][tabindex="0"], g[role="button"]');
     expect(selectableLayers.length).toBeGreaterThan(0);
+    expect(selectableLayers[0].getAttribute('aria-pressed')).toBe('false');
   });
 
   it('F1: 순서 틀리면 관찰 유도 피드백 모달 (사양서 10.3)', () => {
@@ -206,16 +250,46 @@ describe('앱 통합 스모크 (사양서 15.4)', () => {
     expect(text()).toContain('참고 자료'); // clues 단계 진입
   });
 
+  it('필수 근거가 빠지면 최종 순서 제출을 막고 빠진 근거를 안내', () => {
+    reachFinalOrder();
+    clickButton('최종 순서 제출');
+    expect(text()).toContain('빠진 필수 근거: 아래·위 위치');
+    expect(container.querySelector('[role="alert"]')).toBeTruthy();
+    expect(text()).not.toContain('사건 순서 세우기');
+  });
+
+  it('틀린 사건 순서를 저장하고 Hypothesis 단계에서 알려 줌', () => {
+    reachFinalOrder();
+    clickButton('아래·위 위치');
+    fillHypothesisNote('단서를 보고 층의 순서를 다시 생각했어요.');
+    clickButton('최종 순서 제출');
+    placeAllEventCardsInOrder(true);
+    clickButton('사건 순서 제출');
+    expect(text()).toContain('앞 단계의 사건 순서가 정답과 달랐어요');
+    expect(container.querySelector('[role="alert"]')).toBeTruthy();
+  });
+
   it('C3: "처음부터" 누르면 확인 다이얼로그 (파괴적 액션 보호)', () => {
     clickButton('조사 시작');
     clickButton('관찰 완료');
     placeAllLayerCards(true);
     // 배치 후 "처음부터" 클릭
-    clickButton('처음부터');
+    const resetButton = findButton('처음부터')!;
+    resetButton.focus();
+    act(() => resetButton.click());
     // 확인 모달 노출
     expect(text()).toContain('정말 처음부터 다시 할까요?');
     expect(findButton('아니오')).toBeTruthy();
     expect(findButton('네, 처음부터')).toBeTruthy();
+    expect(document.activeElement).toBe(findButton('아니오'));
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+    });
+    expect(document.activeElement).toBe(findButton('네, 처음부터'));
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+    });
+    expect(document.activeElement).toBe(findButton('아니오'));
     // "아니오" → 모달 닫힘, 배치 유지
     clickButton('아니오');
     expect(findButton('1차 순서 제출')).toBeTruthy();
@@ -251,6 +325,12 @@ describe('앱 통합 스모크 (사양서 15.4)', () => {
           eventOrder: [],
           openedClues: [],
           hypothesisNote: '',
+          assessment: {
+            firstOrder: { ok: true },
+            finalOrder: { ok: true },
+            reasons: { ok: true, matched: [], missing: [] },
+            eventOrder: { ok: true },
+          },
           onNext: () => {},
           onReset: () => {},
           onHome: () => { homeClicked = true; },

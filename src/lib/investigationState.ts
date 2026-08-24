@@ -1,6 +1,17 @@
 // 사양서 8절 학습 흐름 상태머신 + 11.2절 게이트. 순수 전이 함수 - React/DOM 의존 없음.
 // 단위 테스트 가능. 얇은 훅(useStrataInvestigation)이 이 모듈을 감싼다.
-import type { HypothesisEntry, MissionPhase, StrataCase } from '@/types';
+import type {
+  HypothesisEntry,
+  MissionAssessment,
+  MissionPhase,
+  OrderCheckResult,
+  ReasonCheckResult,
+  StrataCase,
+} from '@/types';
+import { emptyMissionAssessment } from './missionAssessment';
+
+// 기존 investigationState 경로를 사용하던 호출부와의 호환을 유지한다.
+export { emptyMissionAssessment } from './missionAssessment';
 
 /**
  * 사양서 8절 학습 흐름 상태. missionCount는 next-mission 경계 판정용으로
@@ -24,6 +35,8 @@ export type InvestigationState = {
   openedClues: string[];
   /** 학생 가설 메모 문장 */
   hypothesisNote: string;
+  /** 각 제출 단계에서 계산한 판정 결과 */
+  assessment: MissionAssessment;
 };
 
 /**
@@ -33,10 +46,16 @@ export type InvestigationState = {
 export type InvestigationAction =
   | { type: 'observe' }
   | { type: 'finish-observe' }
-  | { type: 'submit-first-order'; order: string[] }
+  | { type: 'submit-first-order'; order: string[]; check: OrderCheckResult }
   | { type: 'open-clue'; clueId: string }
-  | { type: 'submit-final-order'; order: string[]; reasons: string[] }
-  | { type: 'submit-events'; eventOrder: string[] }
+  | {
+      type: 'submit-final-order';
+      order: string[];
+      reasons: string[];
+      orderCheck: OrderCheckResult;
+      reasonCheck: ReasonCheckResult;
+    }
+  | { type: 'submit-events'; eventOrder: string[]; check: OrderCheckResult }
   | { type: 'submit-hypothesis'; note: string }
   | { type: 'next-mission' }
   | { type: 'reset' }
@@ -56,6 +75,7 @@ export function createInitialState(cases: StrataCase[]): InvestigationState {
     eventOrder: [],
     openedClues: [],
     hypothesisNote: '',
+    assessment: emptyMissionAssessment(),
   };
 }
 
@@ -72,6 +92,7 @@ function resetPerMission(state: InvestigationState, phase: MissionPhase): Invest
     eventOrder: [],
     openedClues: [],
     hypothesisNote: '',
+    assessment: emptyMissionAssessment(),
   };
 }
 
@@ -109,6 +130,7 @@ export function transition(state: InvestigationState, action: InvestigationActio
         ...state,
         phase: 'clues',
         firstHypothesis: { order: action.order, reasons: [], note: '' },
+        assessment: { ...state.assessment, firstOrder: action.check },
       };
 
     case 'open-clue':
@@ -125,12 +147,22 @@ export function transition(state: InvestigationState, action: InvestigationActio
         ...state,
         phase: 'events',
         finalHypothesis: { order: action.order, reasons: action.reasons, note: '' },
+        assessment: {
+          ...state.assessment,
+          finalOrder: action.orderCheck,
+          reasons: action.reasonCheck,
+        },
       };
     }
 
     case 'submit-events':
       if (state.phase !== 'events') return state;
-      return { ...state, phase: 'hypothesis', eventOrder: action.eventOrder };
+      return {
+        ...state,
+        phase: 'hypothesis',
+        eventOrder: action.eventOrder,
+        assessment: { ...state.assessment, eventOrder: action.check },
+      };
 
     case 'submit-hypothesis':
       if (state.phase !== 'hypothesis') return state;

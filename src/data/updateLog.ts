@@ -4,6 +4,10 @@ export type UpdateEntry = { date: string; content: string };
 
 export const UPDATE_LOG: UpdateEntry[] = [
   {
+    date: '2026-08-22',
+    content: '화면 컴포넌트를 역할별로 나누고, 테스트·설계 문서를 현재 구조에 맞게 정리했어요.',
+  },
+  {
     date: '2026-08-01',
     content: '모든 미션을 마친 뒤 처음으로 돌아가는 버튼을 추가했어요.',
   },

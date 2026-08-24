@@ -12,6 +12,7 @@ import { REASON_CARDS } from '@/data/feedbackRules';
 type Props = {
   firstHypothesis: HypothesisEntry | null;
   finalOrder: (string | null)[];
+  requiredReasonIds: string[];
   selectedReasons: string[];
   onToggleReason: (id: string) => void;
   note: string;
@@ -33,6 +34,7 @@ function orderNames(order: string[], strata: Stratum[]): string[] {
 export function HypothesisPanel({
   firstHypothesis,
   finalOrder,
+  requiredReasonIds,
   selectedReasons,
   onToggleReason,
   note,
@@ -100,6 +102,7 @@ export function HypothesisPanel({
         <ul className="st-reason-chips" role="group" aria-label="근거 카드 선택">
           {REASON_CARDS.map((r) => {
             const on = selectedReasons.includes(r.id);
+            const required = requiredReasonIds.includes(r.id);
             return (
               <li key={r.id}>
                 <button
@@ -107,10 +110,11 @@ export function HypothesisPanel({
                   className={`st-reason-chip${on ? ' st-reason-chip--on' : ''}`}
                   aria-pressed={on}
                   onClick={() => onToggleReason(r.id)}
-                  aria-label={`${r.icon} ${r.label}. ${r.description}`}
+                  aria-label={`${r.icon} ${r.label}${required ? ', 필수 근거' : ''}. ${r.description}`}
                 >
                   <span className="st-reason-chip__icon" aria-hidden="true">{r.icon}</span>
                   <span className="st-reason-chip__label">{r.label}</span>
+                  {required && <span className="st-reason-chip__required">필수</span>}
                 </button>
               </li>
             );
@@ -138,7 +142,7 @@ export function HypothesisPanel({
         <label htmlFor="st-note-input" className="st-block-title">
           회고 문장 완성하기
         </label>
-        <p id="st-note-template" className="st-note-template" aria-hidden="true">
+        <p id="st-note-template" className="st-note-template">
           {NOTE_TEMPLATE}
         </p>
         <textarea
@@ -160,9 +164,9 @@ export function HypothesisPanel({
         <div className="st-hypothesis-actions">
           <button
             type="button"
-            className="st-button st-button--primary"
+            className="st-button st-button--primary st-button--next-step"
             onClick={onSubmit}
-            disabled={submitted}
+            disabled={submitted || !note.trim()}
           >
             {submitted ? '제출됨' : '결과 보기'}
           </button>

@@ -111,7 +111,7 @@ export function FossilCluePanel({ fossils, strata, openedClues, onOpenClue }: Pr
                 </span>
                 <span className="st-fossil-label">{fossil.label}</span>
                 {isOpened ? (
-                  <span className="st-fossil-status st-fossil-status--open" aria-label="연 단서">
+                  <span className="st-fossil-status st-fossil-status--open" aria-label="열린 단서">
                     열림
                   </span>
                 ) : (
@@ -125,7 +125,10 @@ export function FossilCluePanel({ fossils, strata, openedClues, onOpenClue }: Pr
                 <button
                   type="button"
                   className="st-button st-fossil-open-btn"
-                  onClick={() => onOpenClue(fossil.id)}
+                  onClick={() => {
+                    onOpenClue(fossil.id);
+                    setExpanded((previous) => ({ ...previous, [fossil.id]: true }));
+                  }}
                   aria-label={`${fossil.label} 참고 자료 열기`}
                 >
                   참고 자료 열기

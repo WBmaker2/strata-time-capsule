@@ -16,9 +16,20 @@ export function positionLabel(target: Stratum, all: Stratum[]): string {
   return parts.join(', ');
 }
 
-function joinNames(names: string[]): string {
+/** 마지막 글자의 받침에 맞춰 이름을 자연스럽게 연결합니다. */
+function hasFinalConsonant(name: string): boolean {
+  const last = name.trim().at(-1);
+  if (!last) return false;
+  const code = last.codePointAt(0) ?? 0;
+  if (code < 0xac00 || code > 0xd7a3) return false;
+  return (code - 0xac00) % 28 !== 0;
+}
+
+export function joinNames(names: string[]): string {
   if (names.length === 1) return names[0];
-  if (names.length === 2) return `${names[0]}와(과) ${names[1]}`;
+  if (names.length === 2) {
+    return `${names[0]}${hasFinalConsonant(names[0]) ? '과' : '와'} ${names[1]}`;
+  }
   return `${names.slice(0, -1).join(', ')}, 그리고 ${names.at(-1)}`;
 }
 

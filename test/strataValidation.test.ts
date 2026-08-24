@@ -31,6 +31,14 @@ describe('checkReasons (사양서 10.2)', () => {
       ok: false, matched: ['r-superposition'], missing: ['r-fossil'], surplus: [],
     });
   });
+  it('필수 목록 밖의 근거는 surplus로 보존', () => {
+    expect(checkReasons(['r-superposition', 'r-insufficient'], required)).toEqual({
+      ok: false,
+      matched: ['r-superposition'],
+      missing: ['r-fossil'],
+      surplus: ['r-insufficient'],
+    });
+  });
 });
 
 describe('pickFeedback (사양서 10.3)', () => {

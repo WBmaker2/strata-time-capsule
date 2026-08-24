@@ -5,6 +5,9 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { createElement } from 'react';
 import { StrataTimeCapsuleApp } from '@/features/strata-time-capsule/StrataTimeCapsuleApp';
+import { StrataDiagram } from '@/features/strata-time-capsule/StrataDiagram';
+import { STRATA_CASES } from '@/data/strataCases';
+import { joinNames } from '@/lib/accessibilityLabels';
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 function mountApp(): { root: ReturnType<typeof createRoot>; container: HTMLDivElement } {
@@ -34,6 +37,19 @@ function placeAll(container: HTMLElement, cardClass: string, reverse = false) {
   }
 }
 
+function fillNote(container: HTMLElement, value: string) {
+  const note = container.querySelector('#st-note-input') as HTMLTextAreaElement | null;
+  if (!note) throw new Error('회고 입력란을 찾을 수 없음');
+  act(() => {
+    const setter = Object.getOwnPropertyDescriptor(
+      HTMLTextAreaElement.prototype,
+      'value',
+    )?.set;
+    setter?.call(note, value);
+    note.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+}
+
 describe('시각 단서 캡처 (사양서 11, 12절)', () => {
   it('intro: SVG favicon, 상대연대 안내, 컬러 토큰 적용', () => {
     const { container } = mountApp();
@@ -44,17 +60,56 @@ describe('시각 단서 캡처 (사양서 11, 12절)', () => {
     expect(container.querySelectorAll('button').length).toBeGreaterThanOrEqual(2);
   });
 
-  it('observe: SVG 단면 렌더링 - 층 rect, pattern, 화석 아이콘, role=img', () => {
+  it('observe: SVG 단면 렌더링 - 층 rect, pattern, 화석 아이콘, role=group', () => {
     const { container } = mountApp();
     clickByText(container, '조사 시작');
     const svg = container.querySelector('svg');
     expect(svg).toBeTruthy();
-    // 단면은 role=img + title/desc (접근성)
-    expect(svg?.getAttribute('role')).toBe('img');
+    expect(svg?.getAttribute('viewBox')).toBe('0 0 100 80');
+    // 선택 가능한 단면은 group, 각 층은 button으로 노출한다.
+    expect(svg?.getAttribute('role')).toBe('group');
     expect(container.querySelectorAll('pattern').length).toBeGreaterThanOrEqual(4); // 패턴 종류
     expect(container.querySelectorAll('rect').length).toBeGreaterThan(3); // 층 사각형
     // 키보드 선택 가능 층
     expect(container.querySelectorAll('[role="button"][tabindex="0"]').length).toBeGreaterThan(0);
+    expect(container.querySelector('[role="button"][aria-pressed="false"]')).toBeTruthy();
+    // 화석은 각 fossilId당 한 번만 접근성 이름을 노출한다.
+    expect(container.querySelectorAll('svg g[role="img"]')).toHaveLength(3);
+    expect(container.querySelector('svg g[role="img"][aria-hidden="true"]')).toBeNull();
+  });
+
+  it('정적 단면의 SVG title·desc·pattern id는 인스턴스마다 고유하다', () => {
+    const container = document.createElement('div');
+    document.body.replaceChildren(container);
+    const root = createRoot(container);
+    act(() => {
+      root.render(
+        createElement(
+          'div',
+          null,
+          createElement(StrataDiagram, { strata: STRATA_CASES[0].strata, ariaLabel: '첫 단면' }),
+          createElement(StrataDiagram, { strata: STRATA_CASES[0].strata, ariaLabel: '둘째 단면' }),
+        ),
+      );
+    });
+
+    const svgs = Array.from(container.querySelectorAll('svg'));
+    expect(svgs).toHaveLength(2);
+    expect(svgs.every((svg) => svg.getAttribute('role') === 'img')).toBe(true);
+    const titleIds = svgs.map((svg) => svg.querySelector('title')?.id);
+    const descIds = svgs.map((svg) => svg.querySelector('desc')?.id);
+    expect(new Set(titleIds).size).toBe(2);
+    expect(new Set(descIds).size).toBe(2);
+    const patternIds = svgs.flatMap((svg) =>
+      Array.from(svg.querySelectorAll('pattern')).map((pattern) => pattern.id),
+    );
+    expect(new Set(patternIds).size).toBe(patternIds.length);
+    act(() => root.unmount());
+  });
+
+  it('접근성 이름의 조사와 단서 공개 문장이 자연스럽다', () => {
+    expect(joinNames(['중간층', '아래층'])).toBe('중간층과 아래층');
+    expect(joinNames(['위', '아래'])).toBe('위와 아래');
   });
 
   it('order-first: 층 카드 3개, 빈 칸 3개, 먼저/나중 형성 라벨', () => {
@@ -93,6 +148,12 @@ describe('시각 단서 캡처 (사양서 11, 12절)', () => {
     clickByText(container, '참고 자료 열기');
     clickByText(container, '최종 순서 세우기');
     placeAll(container, 'st-stratum-card', true);
+    const reasonButton = Array.from(container.querySelectorAll('button')).find(
+      (b) => (b.textContent ?? '').includes('아래·위 위치'),
+    );
+    expect(reasonButton).toBeTruthy();
+    act(() => reasonButton!.click());
+    fillNote(container, '단서를 보고 오래된 층부터 순서를 정했어요.');
     clickByText(container, '최종 순서 제출');
     // 사건 순서
     placeAll(container, 'st-event-card');

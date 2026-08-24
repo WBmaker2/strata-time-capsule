@@ -1,5 +1,7 @@
 # 지층 시간 캡슐 구현 계획
 
+> **현재 상태(2026-08-22)**: 이 문서는 당시의 역사적 설계·구현 계획으로 보존합니다. 현재 구현과 문서 기준은 `README.md`, `docs/TESTING.md`, `docs/DESIGN.md`, `docs/superpowers/plans/2026-08-22-strata-time-capsule-improvement-plan.md`입니다. 현재 검증 명령은 `bun run typecheck`, `bun run test:ci`, `bun run build`입니다.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans 로 이 계획을 task별로 구현. 단계는 체크박스(`- [ ]`)로 추적.
 
 **Goal:** 초등 5~6학년 과학용 "지층 시간 캡슐" — 가상 지층 단면을 관찰하고 단서(누중·화석·암맥·침식)로 상대 연대 순서를 복원하는 서버 없는 SPA.

@@ -73,7 +73,6 @@ export type MissionPhase =
   | 'observe'        // 단면 관찰
   | 'order-first'    // 1차 순서 (단서 열기 전)
   | 'clues'          // 단서 보관소
-  | 'order-final'    // 최종 순서 (단서 적용)
   | 'events'         // 사건 순서
   | 'hypothesis'     // 가설 비교·근거 문장
   | 'result';        // 결과 카드
@@ -125,3 +124,11 @@ export type OrderCheckResult =
 export type ReasonCheckResult =
   | { ok: true; matched: string[]; missing: [] }
   | { ok: false; matched: string[]; missing: string[]; surplus: string[] };
+
+/** 각 제출 단계에서 계산한 미션 판정 결과. */
+export type MissionAssessment = {
+  firstOrder: OrderCheckResult | null;
+  finalOrder: OrderCheckResult | null;
+  reasons: ReasonCheckResult | null;
+  eventOrder: OrderCheckResult | null;
+};

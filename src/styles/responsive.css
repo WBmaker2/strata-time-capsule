@@ -1,0 +1,67 @@
+/* 지층 시간 캡슐 반응형 스타일 */
+/* ---- 반응형: 모바일 세로 레이아웃 (사양서 12절) ---- */
+@media (max-width: 640px) {
+  .st-app {
+    padding: 12px 14px 48px;
+  }
+
+  .st-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .st-hypothesis-compare {
+    grid-template-columns: 1fr;
+  }
+
+  .st-result-row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .st-update-log__list li {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+
+  .st-app-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+}
+
+@media (min-width: 641px) and (max-width: 768px) {
+  .st-app {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .st-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
+    gap: 16px;
+  }
+
+  .st-layout__diagram {
+    padding: 10px;
+  }
+}
+
+/* ---- 모션 줄이기 (사양서 12절) ---- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+
+  .st-button:active:not(:disabled),
+  .st-event-card:active {
+    transform: none;
+  }
+
+  .st-button--primary.st-button--next-step:not(:disabled) {
+    animation: none;
+  }
+}

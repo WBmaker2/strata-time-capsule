@@ -1,131 +1,196 @@
 import { describe, it, expect } from 'vitest';
 import { createInitialState, transition } from '@/lib/investigationState';
+import { emptyMissionAssessment } from '@/lib/missionAssessment';
 import { STRATA_CASES } from '@/data/strataCases';
+import type { OrderCheckResult, ReasonCheckResult } from '@/types';
+
+const orderOk: OrderCheckResult = { ok: true };
+const orderWrong: OrderCheckResult = { ok: false, reason: 'wrong-order' };
+const reasonsOk: ReasonCheckResult = {
+  ok: true,
+  matched: ['r-superposition'],
+  missing: [],
+};
+const reasonsMissing: ReasonCheckResult = {
+  ok: false,
+  matched: ['r-superposition'],
+  missing: ['r-fossil'],
+  surplus: [],
+};
+
+const emptyAssessment = emptyMissionAssessment();
+
+const firstOrder = ['m0-bottom', 'm0-middle', 'm0-top'];
+const eventOrder = ['m0-dep-bottom', 'm0-dep-middle', 'm0-dep-top'];
+
+function atFirstOrder() {
+  let state = transition(createInitialState(STRATA_CASES), { type: 'observe' });
+  return transition(state, { type: 'finish-observe' });
+}
+
+function atClues() {
+  const state = atFirstOrder();
+  return transition(state, { type: 'submit-first-order', order: firstOrder, check: orderOk });
+}
+
+function atEvents() {
+  let state = transition(atClues(), { type: 'open-clue', clueId: 'f-trilobite' });
+  return transition(state, {
+    type: 'submit-final-order',
+    order: firstOrder,
+    reasons: ['r-superposition'],
+    orderCheck: orderOk,
+    reasonCheck: reasonsOk,
+  });
+}
 
 describe('investigationState 단계 전이 (사양서 8, 15.4)', () => {
-  const base = () => createInitialState(STRATA_CASES);
-
-  it('초기 phase는 intro, missionIndex 0', () => {
-    const s = base();
-    expect(s.phase).toBe('intro');
-    expect(s.missionIndex).toBe(0);
+  it('초기 phase와 판정 상태는 intro, 0, empty', () => {
+    const state = createInitialState(STRATA_CASES);
+    expect(state.phase).toBe('intro');
+    expect(state.missionIndex).toBe(0);
+    expect(state.assessment).toEqual(emptyAssessment);
   });
 
   it('intro → observe → order-first 전이', () => {
-    const s0 = base();
-    const s1 = transition(s0, { type: 'observe' });
-    expect(s1.phase).toBe('observe');
-    const s2 = transition(s1, { type: 'finish-observe' });
-    expect(s2.phase).toBe('order-first');
+    const state = transition(createInitialState(STRATA_CASES), { type: 'observe' });
+    const next = transition(state, { type: 'finish-observe' });
+    expect(next.phase).toBe('order-first');
   });
 
-  it('order-first 제출 후 clues 단계로 (1차 가설 보존)', () => {
-    const s0 = transition(base(), { type: 'observe' });
-    const s1 = transition(s0, { type: 'finish-observe' });
-    const s2 = transition(s1, { type: 'submit-first-order', order: ['m0-bottom', 'm0-middle', 'm0-top'] });
-    expect(s2.phase).toBe('clues');
-    expect(s2.firstHypothesis?.order).toEqual(['m0-bottom', 'm0-middle', 'm0-top']);
+  it('1차 순서 제출 시 판정 결과와 가설을 함께 보존', () => {
+    const state = transition(atFirstOrder(), {
+      type: 'submit-first-order',
+      order: firstOrder,
+      check: orderWrong,
+    });
+    expect(state.phase).toBe('clues');
+    expect(state.firstHypothesis?.order).toEqual(firstOrder);
+    expect(state.assessment.firstOrder).toEqual(orderWrong);
   });
 
-  // 사양서 11.2: 단서 열기 전 결과 순서 숨김 — 게이트 검증
-  it('게이트: 단서를 하나도 안 열면 order-final 제출 거부', () => {
-    const s0 = transition(base(), { type: 'observe' });
-    const s1 = transition(s0, { type: 'finish-observe' });
-    const s2 = transition(s1, { type: 'submit-first-order', order: ['m0-bottom', 'm0-middle', 'm0-top'] });
-    const s3 = transition(s2, { type: 'submit-final-order', order: ['m0-bottom', 'm0-middle', 'm0-top'], reasons: ['r-superposition'] });
-    // 단서 0개 → 거부, phase 유지(clues)
-    expect(s3.phase).toBe('clues');
-    expect(s3.finalHypothesis).toBeNull();
+  it('단서를 열지 않으면 최종 순서 제출을 거부하고 판정도 저장하지 않음', () => {
+    const state = transition(atClues(), {
+      type: 'submit-final-order',
+      order: firstOrder,
+      reasons: ['r-superposition'],
+      orderCheck: orderOk,
+      reasonCheck: reasonsOk,
+    });
+    expect(state.phase).toBe('clues');
+    expect(state.finalHypothesis).toBeNull();
+    expect(state.assessment.finalOrder).toBeNull();
+    expect(state.assessment.reasons).toBeNull();
   });
 
-  it('게이트: 단서 1개 이상 열면 order-final 제출 허용 → events', () => {
-    const s0 = transition(base(), { type: 'observe' });
-    const s1 = transition(s0, { type: 'finish-observe' });
-    const s2 = transition(s1, { type: 'submit-first-order', order: ['m0-bottom', 'm0-middle', 'm0-top'] });
-    const s3 = transition(s2, { type: 'open-clue', clueId: 'f-trilobite' });
-    const s4 = transition(s3, { type: 'submit-final-order', order: ['m0-bottom', 'm0-middle', 'm0-top'], reasons: ['r-superposition'] });
-    expect(s4.phase).toBe('events');
-    expect(s4.finalHypothesis?.order).toEqual(['m0-bottom', 'm0-middle', 'm0-top']);
-    // 게이트 통과로 finalHypothesis 세팅 보장 - 타입 좁히기용 non-null 단언
-    expect(s4.finalHypothesis!.reasons).toEqual(['r-superposition']);
+  it('최종 순서와 근거 제출 시 두 판정 결과를 저장', () => {
+    const state = transition(atClues(), { type: 'open-clue', clueId: 'f-trilobite' });
+    const next = transition(state, {
+      type: 'submit-final-order',
+      order: firstOrder,
+      reasons: ['r-superposition'],
+      orderCheck: orderOk,
+      reasonCheck: reasonsMissing,
+    });
+    expect(next.phase).toBe('events');
+    expect(next.assessment.finalOrder).toEqual(orderOk);
+    expect(next.assessment.reasons).toEqual(reasonsMissing);
   });
 
-  it('events 제출 후 hypothesis → result 전이', () => {
-    let s = transition(base(), { type: 'observe' });
-    s = transition(s, { type: 'finish-observe' });
-    s = transition(s, { type: 'submit-first-order', order: ['m0-bottom', 'm0-middle', 'm0-top'] });
-    s = transition(s, { type: 'open-clue', clueId: 'f-trilobite' });
-    s = transition(s, { type: 'submit-final-order', order: ['m0-bottom', 'm0-middle', 'm0-top'], reasons: ['r-superposition'] });
-    s = transition(s, { type: 'submit-events', eventOrder: ['m0-dep-bottom', 'm0-dep-middle', 'm0-dep-top'] });
-    expect(s.phase).toBe('hypothesis');
-    s = transition(s, { type: 'submit-hypothesis', note: '테스트 메모' });
-    expect(s.phase).toBe('result');
-    expect(s.hypothesisNote).toBe('테스트 메모');
+  it('사건 순서 제출 시 판정 결과와 사건 배열을 함께 보존', () => {
+    const state = atEvents();
+    const next = transition(state, {
+      type: 'submit-events',
+      eventOrder,
+      check: orderWrong,
+    });
+    expect(next.phase).toBe('hypothesis');
+    expect(next.eventOrder).toEqual(eventOrder);
+    expect(next.assessment.eventOrder).toEqual(orderWrong);
   });
 
-  it('최종 결과에 1차·최종 가설 모두 보존 (사양서 9.m5, 17)', () => {
-    let s = transition(base(), { type: 'observe' });
-    s = transition(s, { type: 'finish-observe' });
-    s = transition(s, { type: 'submit-first-order', order: ['m0-bottom', 'm0-middle', 'm0-top'] });
-    s = transition(s, { type: 'open-clue', clueId: 'f-trilobite' });
-    s = transition(s, { type: 'submit-final-order', order: ['m0-middle', 'm0-bottom', 'm0-top'], reasons: ['r-fossil'] });
-    expect(s.firstHypothesis?.order).toEqual(['m0-bottom', 'm0-middle', 'm0-top']);
-    expect(s.finalHypothesis?.order).toEqual(['m0-middle', 'm0-bottom', 'm0-top']);
+  it('최종 결과에 1차·최종 가설 모두 보존', () => {
+    let state = atClues();
+    state = transition(state, { type: 'open-clue', clueId: 'f-trilobite' });
+    state = transition(state, {
+      type: 'submit-final-order',
+      order: ['m0-middle', 'm0-bottom', 'm0-top'],
+      reasons: ['r-fossil'],
+      orderCheck: orderWrong,
+      reasonCheck: reasonsMissing,
+    });
+    expect(state.firstHypothesis?.order).toEqual(firstOrder);
+    expect(state.finalHypothesis?.order).toEqual(['m0-middle', 'm0-bottom', 'm0-top']);
+    expect(state.assessment.finalOrder).toEqual(orderWrong);
+    expect(state.assessment.reasons).toEqual(reasonsMissing);
   });
 
-  it('nextMission: 다음 미션으로 이동하고 phase 리셋', () => {
-    let s = transition(base(), { type: 'observe' });
-    s = transition(s, { type: 'finish-observe' });
-    s = transition(s, { type: 'submit-first-order', order: ['m0-bottom', 'm0-middle', 'm0-top'] });
-    s = transition(s, { type: 'open-clue', clueId: 'f-trilobite' });
-    s = transition(s, { type: 'submit-final-order', order: ['m0-bottom', 'm0-middle', 'm0-top'], reasons: ['r-superposition'] });
-    s = transition(s, { type: 'submit-events', eventOrder: ['m0-dep-bottom', 'm0-dep-middle', 'm0-dep-top'] });
-    s = transition(s, { type: 'submit-hypothesis', note: '메모' });
-    const next = transition(s, { type: 'next-mission' });
+  it('next-mission에서 미션과 판정 결과를 초기화', () => {
+    let state = atEvents();
+    state = transition(state, { type: 'submit-events', eventOrder, check: orderWrong });
+    state = transition(state, { type: 'submit-hypothesis', note: '메모' });
+    const next = transition(state, { type: 'next-mission' });
     expect(next.missionIndex).toBe(1);
     expect(next.phase).toBe('intro');
+    expect(next.assessment).toEqual(emptyAssessment);
     expect(next.firstHypothesis).toBeNull();
     expect(next.finalHypothesis).toBeNull();
     expect(next.openedClues).toEqual([]);
   });
 
-  it('reset: 같은 미션 처음으로', () => {
-    let s = transition(base(), { type: 'observe' });
-    s = transition(s, { type: 'finish-observe' });
-    const reset = transition(s, { type: 'reset' });
+  it('reset에서 같은 미션과 판정 결과를 초기화', () => {
+    const state = transition(atFirstOrder(), {
+      type: 'submit-first-order',
+      order: firstOrder,
+      check: orderWrong,
+    });
+    const reset = transition(state, { type: 'reset' });
+    expect(reset.missionIndex).toBe(state.missionIndex);
     expect(reset.phase).toBe('intro');
-    expect(reset.missionIndex).toBe(s.missionIndex);
+    expect(reset.assessment).toEqual(emptyAssessment);
   });
 
-  it('nextMission: 마지막 미션에서는 missionIndex 그대로, phase는 result 유지', () => {
-    let s = base();
-    // 마지막 미션(m5)까지 강제 이동을 위해 missionIndex를 5로 시작하는 state 생성
-    s = { ...s, missionIndex: 5, phase: 'result' };
-    const next = transition(s, { type: 'next-mission' });
-    expect(next.missionIndex).toBe(5);
+  it('마지막 미션의 next-mission은 상태와 판정 결과를 유지', () => {
+    let state = createInitialState(STRATA_CASES);
+    state = {
+      ...state,
+      missionIndex: state.missionCount - 1,
+      phase: 'result',
+      assessment: { ...emptyAssessment, firstOrder: orderWrong },
+    };
+    const next = transition(state, { type: 'next-mission' });
+    expect(next.missionIndex).toBe(state.missionCount - 1);
     expect(next.phase).toBe('result');
+    expect(next.assessment).toEqual(state.assessment);
   });
 
-  it('open-clue는 openedClues에 추가 (중복 없음)', () => {
-    let s = transition(base(), { type: 'observe' });
-    s = transition(s, { type: 'finish-observe' });
-    s = transition(s, { type: 'submit-first-order', order: ['m0-bottom', 'm0-middle', 'm0-top'] });
-    s = transition(s, { type: 'open-clue', clueId: 'f-trilobite' });
-    s = transition(s, { type: 'open-clue', clueId: 'f-trilobite' }); // 중복
-    s = transition(s, { type: 'open-clue', clueId: 'f-shell' });
-    expect(s.openedClues).toEqual(['f-trilobite', 'f-shell']);
+  it('open-clue는 openedClues에 중복 없이 추가', () => {
+    let state = atClues();
+    state = transition(state, { type: 'open-clue', clueId: 'f-trilobite' });
+    state = transition(state, { type: 'open-clue', clueId: 'f-trilobite' });
+    state = transition(state, { type: 'open-clue', clueId: 'f-shell' });
+    expect(state.openedClues).toEqual(['f-trilobite', 'f-shell']);
   });
 
-  it('restart-all: 마지막 미션에서 모든 미션을 처음(미션 1)으로 되돌림 (홈)', () => {
-    // 마지막 미션(m5) result 상태까지 이동
-    let s = base();
-    s = { ...s, missionIndex: s.missionCount - 1, phase: 'result' };
-    s = transition(s, { type: 'restart-all' });
-    // 미션 1(m0) intro로 리셋, per-mission 상태 초기화
-    expect(s.missionIndex).toBe(0);
-    expect(s.phase).toBe('intro');
-    expect(s.firstHypothesis).toBeNull();
-    expect(s.finalHypothesis).toBeNull();
-    expect(s.openedClues).toEqual([]);
+  it('restart-all에서 모든 미션과 판정 결과를 초기화', () => {
+    let state = createInitialState(STRATA_CASES);
+    state = {
+      ...state,
+      missionIndex: state.missionCount - 1,
+      phase: 'result',
+      assessment: {
+        firstOrder: orderWrong,
+        finalOrder: orderOk,
+        reasons: reasonsMissing,
+        eventOrder: orderWrong,
+      },
+    };
+    const restarted = transition(state, { type: 'restart-all' });
+    expect(restarted.missionIndex).toBe(0);
+    expect(restarted.phase).toBe('intro');
+    expect(restarted.assessment).toEqual(emptyAssessment);
+    expect(restarted.firstHypothesis).toBeNull();
+    expect(restarted.finalHypothesis).toBeNull();
+    expect(restarted.openedClues).toEqual([]);
   });
 });

@@ -1,5 +1,7 @@
 # 지층 시간 캡슐 MVP 구현 계획
 
+> **현재 상태(2026-08-22)**: 이 문서는 2026-07-27 당시의 역사적 설계·MVP 계획으로 보존합니다. 현재 구현과 문서 기준은 `README.md`, `docs/TESTING.md`, `docs/DESIGN.md`, `docs/superpowers/plans/2026-08-22-strata-time-capsule-improvement-plan.md`입니다. 현재 검증 명령은 `bun run typecheck`, `bun run test:ci`, `bun run build`입니다.
+
 ## 1. 문서 상태
 
 | 항목 | 내용 |
@@ -477,4 +479,3 @@ src/
 - 자료가 부족할 때 판단 보류를 허용하는 방식이 적절한가
 
 사용자 승인 전에는 구현을 시작하지 않습니다.
-

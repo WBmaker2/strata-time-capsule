@@ -9,7 +9,7 @@
  * - 다음 미션 / 처음으로
  */
 import { useState } from 'react';
-import type { StrataCase, HypothesisEntry } from '@/types';
+import type { MissionAssessment, StrataCase, HypothesisEntry } from '@/types';
 import { REFLECTION_PROMPTS, REASON_BY_ID } from '@/data/feedbackRules';
 
 type Props = {
@@ -19,6 +19,7 @@ type Props = {
   eventOrder: string[];
   openedClues: string[];
   hypothesisNote: string;
+  assessment: MissionAssessment;
   onNext: () => void;
   onReset?: () => void;
   /** 마지막 미션에서 모든 미션을 처음으로 되돌림 (홈으로 돌아가기). */
@@ -37,6 +38,7 @@ export function ResultCard({
   eventOrder,
   openedClues,
   hypothesisNote,
+  assessment,
   onNext,
   onReset,
   onHome,
@@ -69,6 +71,20 @@ export function ResultCard({
   const hasAmbiguity = currentCase.hasAmbiguity;
   const usedInsufficient = finalHypothesis?.reasons.includes('r-insufficient');
 
+  const assessmentItems = [
+    { label: '1차 층 순서', passed: assessment.firstOrder?.ok === true },
+    { label: '최종 층 순서', passed: assessment.finalOrder?.ok === true },
+    { label: '필수 근거', passed: assessment.reasons?.ok === true },
+    { label: '사건 순서', passed: assessment.eventOrder?.ok === true },
+  ];
+  const noteCompleted = hypothesisNote.trim().length > 0;
+  const allAssessmentPassed = assessmentItems.every((item) => item.passed);
+  const missionCompleted = allAssessmentPassed && noteCompleted;
+  const unfinishedItems = [
+    ...assessmentItems.filter((item) => !item.passed).map((item) => item.label),
+    ...(noteCompleted ? [] : ['회고 문장']),
+  ];
+
   const summaryLines = [
     `[지층 시간 캡슐 결과] ${currentCase.title}`,
     `내가 찾은 순서(먼저→나중): ${finalNames.join(' → ') || '(없음)'}`,
@@ -80,6 +96,7 @@ export function ResultCard({
       .map((id) => REASON_BY_ID[id]?.label ?? id)
       .join(', ') || '없음'}`,
     `회고: ${hypothesisNote || '(미작성)'}`,
+    `판정: ${missionCompleted ? '모든 항목 통과' : `다시 확인할 항목 - ${unfinishedItems.join(', ')}`}`,
   ];
   const summaryText = summaryLines.join('\n');
 
@@ -100,10 +117,32 @@ export function ResultCard({
         🎉 결과 카드
       </h3>
       <p className="st-result-cheer">
-        {fossilNames.length + eventNames.length > 0
-          ? '멋지게 해냈어요! 참고 자료를 활용해 순서를 찾아낸 점이 정말 훌륭해요.'
-          : '멋지게 해냈어요! 그림만 보지 않고 위치를 꼼꼼히 살폈어요.'}
+        {missionCompleted
+          ? '멋지게 해냈어요! 모든 판정을 통과하고 근거를 문장으로 설명했어요.'
+          : '다시 살펴볼 부분이 있어요. 아래 판정표를 보고 놓친 항목을 확인해 보세요.'}
       </p>
+
+      <div className="st-result-assessment" aria-label="미션 판정 결과">
+        <h4 className="st-block-title">미션 판정</h4>
+        <ul>
+          {assessmentItems.map((item) => (
+            <li key={item.label}>
+              <span>{item.label}</span>
+              <strong>{item.passed ? '통과' : '다시 확인'}</strong>
+            </li>
+          ))}
+          <li>
+            <span>회고 문장</span>
+            <strong>{noteCompleted ? '작성됨' : '다시 확인'}</strong>
+          </li>
+        </ul>
+      </div>
+
+      {!missionCompleted && (
+        <p className="st-result-row st-result-row--note" role="alert">
+          다시 살펴볼 부분: {unfinishedItems.join(', ')}
+        </p>
+      )}
 
       <div className="st-result-body">
         <div className="st-result-row">
@@ -159,7 +198,7 @@ export function ResultCard({
             <span className="st-result-label">확실히 모르는 구간</span>
             <span className="st-result-value">
               {hasAmbiguity
-                ? '이 미션에는 자료만으로는 순서를 확정할 수 없는 구간이 있어요. 정확한 나이는 알 수 없어요.'
+                ? '이 미션은 자료가 부족해 여러 순서가 모두 가능한 구간이 있어요. 그래서 정확한 나이는 알 수 없어요.'
                 : '판단 보류를 선택했어요.'}
             </span>
           </div>
@@ -211,7 +250,7 @@ export function ResultCard({
           onHome && (
             <button
               type="button"
-              className="st-button st-button--primary"
+              className="st-button st-button--primary st-button--next-step"
               onClick={onHome}
             >
               🏠 처음으로 돌아가기
@@ -220,7 +259,7 @@ export function ResultCard({
         ) : (
           <button
             type="button"
-            className="st-button st-button--primary"
+            className="st-button st-button--primary st-button--next-step"
             onClick={onNext}
           >
             다음 미션 →

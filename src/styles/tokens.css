@@ -1,0 +1,65 @@
+/* 지층 시간 캡슐 디자인 토큰 */
+:root {
+  /* ---- 디자인 토큰 ---- */
+  --st-text: #1f2937;
+  --st-text-muted: #6b7280;
+  --st-surface: #ffffff;
+  --st-surface-2: #f9fafb;
+  --st-surface-3: #f3f4f6;
+  --st-border: #e5e7eb;
+  --st-border-strong: #9ca3af;
+  --st-focus: #2563eb;
+  --st-radius: 12px;
+  --st-radius-sm: 8px;
+  --st-touch: 44px;
+
+  /* 먼저/나중 형성 표시 - 색 + 텍스트 (사양서 11.3) */
+  --st-first-fg: #1f5132;
+  --st-first-bg: #dcfce7;
+  --st-last-fg: #7c2d12;
+  --st-last-bg: #fed7aa;
+
+  /* 주의/경고 */
+  --st-warn-fg: #92400e;
+  --st-warn-bg: #fef3c7;
+
+  --st-font: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic',
+    'Noto Sans KR', 'Segoe UI', sans-serif;
+
+  /* ---- 지층 색 토큰 (사양서 7.2). 지구색 톤, 각 층은 서로 다른 색.
+     m0: 기본 3층 - 모래/가는줄/거친 */
+  --st-m0-top: #f0d99b;      /* 위: 옅은 모래 */
+  --st-m0-middle: #cdb892;   /* 중간: 황갈색 */
+  --st-m0-bottom: #9c7b4d;   /* 아래: 진한 갈색 */
+
+  /* m1: 푸른 절벽 색 이름 3층 */
+  --st-m1-yellow: #f2d84a;   /* 노란층 */
+  --st-m1-brown: #a9703f;    /* 갈색층 */
+  --st-m1-gray: #8a93a3;     /* 회색층 */
+
+  /* m2: 두 단면(왼/오) 각 3층 */
+  --st-m2-L-top: #e8c98a;    /* 왼 위 */
+  --st-m2-L-mid: #c2a06b;    /* 왼 중간 */
+  --st-m2-L-bot: #6b8f71;    /* 왼 아래(조개) */
+  --st-m2-R-top: #b08a5a;    /* 오 위(식물) */
+  --st-m2-R-mid: #7da08a;    /* 오 중간(조개=비교층) */
+  --st-m2-R-bot: #5d6b8a;    /* 오 아래(삼엽충) */
+
+  /* m3: 3층 + 밝은 암맥 */
+  --st-m3-top: #e6cf95;      /* 위 */
+  --st-m3-middle: #b89568;   /* 중간 */
+  --st-m3-bottom: #8a6a3f;   /* 아래 */
+  --st-m3-dike: #ffdf6b;     /* 암맥(밝은 사선, 가로지름) */
+
+  /* m4: 침식 + 새/오래된 층 */
+  --st-m4-new: #d9bd80;      /* 새 위층 */
+  --st-m4-erosion: #efe9d6;  /* 침식면(빈틈, 점선) */
+  --st-m4-old: #7a5e3a;      /* 오래된 아래층 */
+
+  /* m5: 최종 복원 - 기울어진 3층 + 암맥 + 침식 */
+  --st-m5-top: #e0c282;      /* 기울어진 위층 */
+  --st-m5-middle: #b58855;   /* 기울어진 중간층 */
+  --st-m5-bottom: #7d5a2e;   /* 기울어진 아래층 */
+  --st-m5-dike: #ffd24a;     /* 암맥 */
+  --st-m5-erosion: #eee7d2;  /* 침식면 */
+}
