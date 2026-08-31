@@ -27,7 +27,7 @@ export function FirstOrderScreen({
   return (
     <OrderingPanel
       headingId="st-order-first-heading"
-      title="1차 순서 세우기"
+      title="첫 순서 세우기"
       desc="단서를 열기 전, 먼저 형성된 층(오래됨)부터 차례로 칸에 놓아 보세요. 카드를 고른 뒤 칸을 눌러요."
       strata={currentCase.strata}
       layerStrata={layerStrata}
@@ -38,7 +38,7 @@ export function FirstOrderScreen({
       onPlace={onPlace}
       onUndo={onUndo}
       onReset={onReset}
-      submitLabel="1차 순서 제출"
+      submitLabel="첫 순서 확인"
       submitDisabled={false}
       onSubmit={onSubmit}
     />

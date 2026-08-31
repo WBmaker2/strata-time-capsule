@@ -82,7 +82,7 @@ export function ResultCard({
   const missionCompleted = allAssessmentPassed && noteCompleted;
   const unfinishedItems = [
     ...assessmentItems.filter((item) => !item.passed).map((item) => item.label),
-    ...(noteCompleted ? [] : ['회고 문장']),
+    ...(noteCompleted ? [] : ['생각 정리 문장']),
   ];
 
   const summaryLines = [
@@ -118,7 +118,7 @@ export function ResultCard({
       </h3>
       <p className="st-result-cheer">
         {missionCompleted
-          ? '멋지게 해냈어요! 모든 판정을 통과하고 근거를 문장으로 설명했어요.'
+          ? '멋지게 해냈어요. 모든 판정을 통과하고 근거를 문장으로 설명했어요.'
           : '다시 살펴볼 부분이 있어요. 아래 판정표를 보고 놓친 항목을 확인해 보세요.'}
       </p>
 
@@ -132,7 +132,7 @@ export function ResultCard({
             </li>
           ))}
           <li>
-            <span>회고 문장</span>
+            <span>생각 정리 문장</span>
             <strong>{noteCompleted ? '작성됨' : '다시 확인'}</strong>
           </li>
         </ul>
@@ -205,8 +205,8 @@ export function ResultCard({
         )}
 
         <div className="st-result-row st-result-row--note-text">
-          <span className="st-result-label">내가 쓴 회고</span>
-          <span className="st-result-value">{hypothesisNote || '(회고를 아직 안 썼어요)'}</span>
+          <span className="st-result-label">내가 쓴 설명</span>
+          <span className="st-result-value">{hypothesisNote || '(설명을 아직 안 썼어요)'}</span>
         </div>
       </div>
 
@@ -268,7 +268,7 @@ export function ResultCard({
       </div>
       {isLastMission && (
         <p className="st-result-end">
-          모든 미션을 멋지게 마쳤어요! 🎉 처음부터 다시 하고 싶다면 '처음으로 돌아가기'를 눌러요.
+          모든 미션을 멋지게 마쳤어요. 처음부터 다시 하고 싶다면 '처음으로 돌아가기'를 눌러요.
         </p>
       )}
     </section>

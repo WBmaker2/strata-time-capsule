@@ -1,7 +1,7 @@
 // 사양서 12절 접근성. 화면 낭독기가 위치 관계를 자연스럽게 읽도록.
 import type { Stratum } from '@/types';
 
-/** "A층, B층과 C층 아래에 있음" 형태 라벨 생성. */
+/** 대상 층이 다른 층의 위/아래 어디에 있는지 설명하는 라벨 생성. */
 export function positionLabel(target: Stratum, all: Stratum[]): string {
   const name = (id: string) => all.find((s) => s.id === id)?.name ?? id;
   const above = all
@@ -11,8 +11,8 @@ export function positionLabel(target: Stratum, all: Stratum[]): string {
     .filter((s) => s.kind === 'layer' && s.position.y > target.position.y)
     .map((s) => name(s.id));
   const parts: string[] = [`${target.name}`];
-  if (above.length) parts.push(`${joinNames(above)} 위에 있음`);
-  if (below.length) parts.push(`${joinNames(below)} 아래에 있음`);
+  if (above.length) parts.push(`${joinNames(above)} 아래에 있음`);
+  if (below.length) parts.push(`${joinNames(below)} 위에 있음`);
   return parts.join(', ');
 }
 

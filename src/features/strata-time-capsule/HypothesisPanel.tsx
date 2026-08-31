@@ -3,7 +3,7 @@
  * - 1차 생각(읽기 전용) 표시
  * - 최종 순서 칸 표시
  * - 근거 카드 멀티 선택 (REASON_CARDS)
- * - 회고 문장 텍스트 영역(사양서 8절 틀)
+ * - 생각 정리 문장 텍스트 영역(사양서 8절 틀)
  * - 제출
  */
 import type { HypothesisEntry, Stratum } from '@/types';
@@ -23,9 +23,11 @@ type Props = {
   submitted?: boolean;
   /** 제출 버튼을 숨긴다 (최종 순서 단계에 임베드될 때 - 제출은 OrderingPanel이 담당). */
   hideSubmit?: boolean;
+  /** 최종 순서 단계에서는 설명 입력을 뒤 단계로 미룬다. */
+  showNote?: boolean;
 };
 
-const NOTE_TEMPLATE = '나는 ___ 단서 때문에 ___의 순서를 ___에서 ___로 바꾸었어요.';
+const NOTE_TEMPLATE = '나는 ___ 단서를 보고, ___의 순서를 ___라고 설명했어요.';
 
 function orderNames(order: string[], strata: Stratum[]): string[] {
   return order.map((id) => strata.find((s) => s.id === id)?.name ?? id);
@@ -43,6 +45,7 @@ export function HypothesisPanel({
   strata,
   submitted = false,
   hideSubmit = false,
+  showNote = true,
 }: Props) {
   const firstNameList = firstHypothesis
     ? orderNames(firstHypothesis.order, strata)
@@ -61,7 +64,7 @@ export function HypothesisPanel({
 
       <div className="st-hypothesis-compare">
         <div className="st-hypothesis-block st-hypothesis-block--first">
-          <h4 className="st-block-title">처음 생각 (1차)</h4>
+          <h4 className="st-block-title">처음 생각</h4>
           <p className="st-sr-only">처음 세운 순서: {firstNameList.join(', ')}</p>
           <ol className="st-order-list" aria-hidden="true">
             {firstNameList.map((n, i) => (
@@ -74,7 +77,7 @@ export function HypothesisPanel({
                 )}
               </li>
             ))}
-            {firstNameList.length === 0 && <li className="st-order-empty">(1차 순서 없음)</li>}
+            {firstNameList.length === 0 && <li className="st-order-empty">(처음 순서 없음)</li>}
           </ol>
         </div>
 
@@ -138,27 +141,29 @@ export function HypothesisPanel({
         </p>
       </div>
 
-      <div className="st-note-block">
-        <label htmlFor="st-note-input" className="st-block-title">
-          회고 문장 완성하기
-        </label>
-        <p id="st-note-template" className="st-note-template">
-          {NOTE_TEMPLATE}
-        </p>
-        <textarea
-          id="st-note-input"
-          name="hypothesis-note"
-          className="st-note-input"
-          value={note}
-          onChange={(e) => onNoteChange(e.target.value)}
-          placeholder={NOTE_TEMPLATE}
-          rows={3}
-          disabled={submitted}
-          autoComplete="off"
-          spellCheck={false}
-          aria-describedby="st-note-template"
-        />
-      </div>
+      {showNote && (
+        <div className="st-note-block">
+          <label htmlFor="st-note-input" className="st-block-title">
+            생각 정리 문장 완성하기
+          </label>
+          <p id="st-note-template" className="st-note-template">
+            {NOTE_TEMPLATE}
+          </p>
+          <textarea
+            id="st-note-input"
+            name="hypothesis-note"
+            className="st-note-input"
+            value={note}
+            onChange={(e) => onNoteChange(e.target.value)}
+            placeholder={NOTE_TEMPLATE}
+            rows={3}
+            disabled={submitted}
+            autoComplete="off"
+            spellCheck={false}
+            aria-describedby="st-note-template"
+          />
+        </div>
+      )}
 
       {!hideSubmit && (
         <div className="st-hypothesis-actions">
@@ -168,7 +173,7 @@ export function HypothesisPanel({
             onClick={onSubmit}
             disabled={submitted || !note.trim()}
           >
-            {submitted ? '제출됨' : '결과 보기'}
+            {submitted ? '확인됨' : '결과 보기'}
           </button>
         </div>
       )}

@@ -177,7 +177,7 @@ export function EventOrderPanel({
           onClick={onSubmit}
           disabled={!allPlaced || submitted}
         >
-          {submitted ? '제출됨' : '사건 순서 제출'}
+          {submitted ? '확인됨' : '사건 순서 확인'}
         </button>
       </div>
       {remaining.length > 0 && (

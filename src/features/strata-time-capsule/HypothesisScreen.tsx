@@ -30,7 +30,7 @@ export function HypothesisScreen({
     <section className="st-hypothesis" aria-labelledby="st-hypothesis-page-heading">
       <h2 id="st-hypothesis-page-heading" className="st-page-title">생각 비교하기</h2>
       <p className="st-section-desc">
-        처음 생각과 단서를 적용한 생각을 비교하고 회고 문장을 완성해요.
+        처음 생각과 단서를 적용한 생각을 비교하고 생각 정리 문장을 완성해요.
       </p>
       {assessment.eventOrder && !assessment.eventOrder.ok && (
         <p className="st-gate-hint st-gate-hint--blocked" role="alert">

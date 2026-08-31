@@ -80,7 +80,7 @@ describe('ResultCard 판정 표시', () => {
     expect(container.textContent).toContain('최종 층 순서');
     expect(container.textContent).toContain('필수 근거');
     expect(container.textContent).toContain('사건 순서');
-    expect(container.textContent).toContain('회고 문장');
+    expect(container.textContent).toContain('생각 정리 문장');
     expect(container.textContent).toContain('여러 순서가 모두 가능한 구간');
   });
 });

@@ -7,7 +7,7 @@ import { createElement } from 'react';
 import { StrataTimeCapsuleApp } from '@/features/strata-time-capsule/StrataTimeCapsuleApp';
 import { StrataDiagram } from '@/features/strata-time-capsule/StrataDiagram';
 import { STRATA_CASES } from '@/data/strataCases';
-import { joinNames } from '@/lib/accessibilityLabels';
+import { joinNames, positionLabel } from '@/lib/accessibilityLabels';
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 function mountApp(): { root: ReturnType<typeof createRoot>; container: HTMLDivElement } {
@@ -110,6 +110,10 @@ describe('시각 단서 캡처 (사양서 11, 12절)', () => {
   it('접근성 이름의 조사와 단서 공개 문장이 자연스럽다', () => {
     expect(joinNames(['중간층', '아래층'])).toBe('중간층과 아래층');
     expect(joinNames(['위', '아래'])).toBe('위와 아래');
+    expect(positionLabel(STRATA_CASES[0].strata[0], STRATA_CASES[0].strata))
+      .toBe('위층, 중간층과 아래층 위에 있음');
+    expect(positionLabel(STRATA_CASES[0].strata[2], STRATA_CASES[0].strata))
+      .toBe('아래층, 위층과 중간층 아래에 있음');
   });
 
   it('order-first: 층 카드 3개, 빈 칸 3개, 먼저/나중 형성 라벨', () => {
@@ -130,7 +134,7 @@ describe('시각 단서 캡처 (사양서 11, 12절)', () => {
     clickByText(container, '조사 시작');
     clickByText(container, '관찰 완료');
     placeAll(container, 'st-stratum-card', true);
-    clickByText(container, '1차 순서 제출');
+    clickByText(container, '첫 순서 확인');
     // 게이트 메시지
     expect(container.textContent).toContain('참고 자료를 먼저 열어봐요');
     // 참고 자료 열기
@@ -144,20 +148,27 @@ describe('시각 단서 캡처 (사양서 11, 12절)', () => {
     clickByText(container, '조사 시작');
     clickByText(container, '관찰 완료');
     placeAll(container, 'st-stratum-card', true);
-    clickByText(container, '1차 순서 제출');
+    clickByText(container, '첫 순서 확인');
     clickByText(container, '참고 자료 열기');
     clickByText(container, '최종 순서 세우기');
+    expect(container.querySelector('#st-note-input')).toBeNull();
+    const layout = container.querySelector('.st-layout');
+    const followup = container.querySelector('.st-order-followup');
+    expect(layout).toBeTruthy();
+    expect(followup).toBeTruthy();
+    expect(layout!.compareDocumentPosition(followup!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     placeAll(container, 'st-stratum-card', true);
     const reasonButton = Array.from(container.querySelectorAll('button')).find(
       (b) => (b.textContent ?? '').includes('아래·위 위치'),
     );
     expect(reasonButton).toBeTruthy();
     act(() => reasonButton!.click());
-    fillNote(container, '단서를 보고 오래된 층부터 순서를 정했어요.');
-    clickByText(container, '최종 순서 제출');
+    clickByText(container, '최종 순서 확인');
     // 사건 순서
     placeAll(container, 'st-event-card');
-    clickByText(container, '사건 순서 제출');
+    clickByText(container, '사건 순서 확인');
+    expect(container.querySelector('#st-note-input')).toBeTruthy();
+    fillNote(container, '단서를 보고 오래된 층부터 순서를 정했어요.');
     clickByText(container, '결과 보기');
     // 결과 카드 핵심 요소
     expect(container.textContent).toContain('더 생각해 보기');

@@ -67,7 +67,7 @@ export function ClueScreen({
       onPlace={onPlace}
       onUndo={onUndo}
       onReset={onReset}
-      submitLabel="최종 순서 제출"
+      submitLabel="최종 순서 확인"
       submitDisabled={submitDisabled}
       extra={
         <HypothesisPanel
@@ -80,6 +80,7 @@ export function ClueScreen({
           onNoteChange={onNoteChange}
           onSubmit={() => undefined}
           strata={currentCase.strata}
+          showNote={false}
           hideSubmit
         />
       }
@@ -110,7 +111,7 @@ export function ClueScreen({
           <div className="st-clues-actions">
             {openedClues.length === 0 ? (
               <p className="st-gate-hint" role="status">
-                참고 자료를 먼저 열어봐요. 그래야 더 정확한 순서를 정할 수 있어요!
+                참고 자료를 먼저 열어봐요. 그래야 더 정확한 순서를 정할 수 있어요.
               </p>
             ) : (
               <button
@@ -132,7 +133,7 @@ export function ClueScreen({
       {body}
       {showFinalOrder && gateBlocked && (
         <p className="st-gate-hint st-gate-hint--blocked" role="alert">
-          참고 자료를 먼저 열어봐요!
+          참고 자료를 먼저 열어봐요.
         </p>
       )}
       {showFinalOrder && reasonError && (

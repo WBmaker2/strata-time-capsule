@@ -50,6 +50,10 @@ body {
   min-height: 100vh;
 }
 
+.st-app:focus {
+  outline: none;
+}
+
 :focus-visible {
   outline: 3px solid var(--st-focus);
   outline-offset: 2px;
@@ -137,12 +141,12 @@ body {
 }
 
 .st-button--primary {
-  background: #2563eb;
-  color: #fff;
+  background: var(--st-button-primary-bg);
+  color: var(--st-button-primary-fg);
 }
 
 .st-button--primary:hover:not(:disabled) {
-  background: #1d4ed8;
+  background: var(--st-button-primary-hover-bg);
 }
 
 .st-button--ghost {
@@ -166,11 +170,11 @@ body {
 
 @keyframes gi-pulse {
   0%, 100% {
-    box-shadow: 0 0 0 0 rgb(37 99 235 / 0);
+    box-shadow: 0 0 0 0 rgb(var(--st-blue-rgb) / 0);
   }
 
   50% {
-    box-shadow: 0 0 0 6px rgb(37 99 235 / 0.18);
+    box-shadow: 0 0 0 6px rgb(var(--st-blue-rgb) / 0.18);
   }
 }
 

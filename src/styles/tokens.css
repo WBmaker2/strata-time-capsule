@@ -1,6 +1,13 @@
 /* 지층 시간 캡슐 디자인 토큰 */
 :root {
-  /* ---- 디자인 토큰 ---- */
+  /* ---- 원시 토큰 ---- */
+  --st-blue-50: #eff6ff;
+  --st-blue-200: #bfdbfe;
+  --st-blue-600: #2563eb;
+  --st-blue-700: #1d4ed8;
+  --st-blue-rgb: 37 99 235;
+
+  /* ---- 의미 토큰 ---- */
   --st-text: #1f2937;
   --st-text-muted: #6b7280;
   --st-surface: #ffffff;
@@ -8,10 +15,20 @@
   --st-surface-3: #f3f4f6;
   --st-border: #e5e7eb;
   --st-border-strong: #9ca3af;
-  --st-focus: #2563eb;
+  --st-primary: var(--st-blue-600);
+  --st-primary-hover: var(--st-blue-700);
+  --st-primary-soft: var(--st-blue-50);
+  --st-primary-border: var(--st-blue-200);
+  --st-focus: var(--st-primary);
   --st-radius: 12px;
   --st-radius-sm: 8px;
   --st-touch: 44px;
+
+  /* ---- 컴포넌트 토큰 ---- */
+  --st-button-primary-bg: var(--st-primary);
+  --st-button-primary-hover-bg: var(--st-primary-hover);
+  --st-button-primary-fg: #ffffff;
+  --st-card-padding: 16px;
 
   /* 먼저/나중 형성 표시 - 색 + 텍스트 (사양서 11.3) */
   --st-first-fg: #1f5132;

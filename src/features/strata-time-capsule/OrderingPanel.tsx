@@ -55,6 +55,25 @@ export function OrderingPanel({
   const placedSet = new Set(orderDraft.filter((x): x is string => x !== null));
   const ready = orderDraft.every((s) => s !== null);
   const selectedName = layerName(layerStrata, selectedStratumId);
+  const actions = (
+    <div className="st-order-actions">
+      <button type="button" className="st-button st-button--ghost" onClick={onUndo}>
+        되돌리기
+      </button>
+      <button type="button" className="st-button st-button--ghost" onClick={onReset}>
+        처음부터
+      </button>
+      {secondaryAction}
+      <button
+        type="button"
+        className="st-button st-button--primary st-button--next-step"
+        onClick={onSubmit}
+        disabled={!ready || submitDisabled}
+      >
+        {submitLabel}
+      </button>
+    </div>
+  );
 
   return (
     <section className="st-order" aria-labelledby={headingId}>
@@ -65,7 +84,6 @@ export function OrderingPanel({
           <StrataDiagram strata={strata} ariaLabel={diagramLabel} />
         </div>
         <div className="st-layout__side">
-          {extra}
           <p className="st-side-caption">
             {selectedStratumId
               ? `'${selectedName}'을(를) 놓을 칸을 누르세요.`
@@ -114,23 +132,7 @@ export function OrderingPanel({
               </li>
             ))}
           </ol>
-          <div className="st-order-actions">
-            <button type="button" className="st-button st-button--ghost" onClick={onUndo}>
-              되돌리기
-            </button>
-            <button type="button" className="st-button st-button--ghost" onClick={onReset}>
-              처음부터
-            </button>
-            {secondaryAction}
-            <button
-              type="button"
-              className="st-button st-button--primary st-button--next-step"
-              onClick={onSubmit}
-              disabled={!ready || submitDisabled}
-            >
-              {submitLabel}
-            </button>
-          </div>
+          {!extra && actions}
           {!ready && (
             <p className="st-slots-progress">
               {placedSet.size} / {orderDraft.length} 배치
@@ -138,6 +140,12 @@ export function OrderingPanel({
           )}
         </div>
       </div>
+      {extra && (
+        <div className="st-order-followup">
+          {extra}
+          {actions}
+        </div>
+      )}
     </section>
   );
 }

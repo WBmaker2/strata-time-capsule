@@ -102,7 +102,7 @@ function reachFinalOrder() {
   clickButton('조사 시작');
   clickButton('관찰 완료');
   placeAllLayerCards(true);
-  clickButton('1차 순서 제출');
+  clickButton('첫 순서 확인');
   clickButton('참고 자료 열기');
   clickButton('최종 순서 세우기');
   placeAllLayerCards(true);
@@ -169,7 +169,7 @@ describe('앱 통합 스모크 (사양서 15.4)', () => {
     expect(text()).toContain('관찰 완료');
     // observe → order-first
     clickButton('관찰 완료');
-    expect(text()).toContain('1차 순서 제출');
+    expect(text()).toContain('첫 순서 확인');
 
     // 1차 순서: m0는 3개 층. 정답 순서(아래→중간→위)로 배치.
     const layerCards = Array.from(
@@ -179,7 +179,7 @@ describe('앱 통합 스모크 (사양서 15.4)', () => {
     placeAllLayerCards(true);
 
     // 1차 순서 제출 → clues (정답이므로 피드백 모달 없이 진행)
-    clickButton('1차 순서 제출');
+    clickButton('첫 순서 확인');
     // 사양서 11.2 게이트: 참고 자료 0개일 때 "최종 순서 세우기" 버튼은 안내로 대체됨
     expect(text()).toContain('참고 자료를 먼저 열어봐요');
     expect(findButton('최종 순서 세우기')).toBeFalsy();
@@ -195,18 +195,17 @@ describe('앱 통합 스모크 (사양서 15.4)', () => {
 
     // 최종 순서 세우기 → final ordering 화면
     clickButton('최종 순서 세우기');
-    expect(text()).toContain('최종 순서 제출');
+    expect(text()).toContain('최종 순서 확인');
 
     // 최종 순서도 정답 순서로 배치 (화면 전환으로 초안 초기화)
     placeAllLayerCards(true);
 
-    // m0의 필수 근거와 회고를 실제로 입력해야 결과를 볼 수 있음
+    // m0의 필수 근거를 선택한 뒤 최종 순서를 확인한다.
     clickButton('아래·위 위치');
-    fillHypothesisNote('아래·위 위치 단서로 오래된 층부터 순서를 정했어요.');
 
     // 최종 순서 제출 → events
-    clickButton('최종 순서 제출');
-    expect(text()).toContain('사건 순서 제출');
+    clickButton('최종 순서 확인');
+    expect(text()).toContain('사건 순서 확인');
 
     // 사건 순서 배치: m0는 퇴적 사건 3개
     const eventCards = Array.from(
@@ -215,10 +214,11 @@ describe('앱 통합 스모크 (사양서 15.4)', () => {
     expect(eventCards.length).toBe(3);
     placeAllEventCards();
 
-    clickButton('사건 순서 제출');
+    clickButton('사건 순서 확인');
     expect(text()).toContain('결과 보기');
 
-    // 가설 → 결과 보기
+    // 생각 정리 문장을 입력한 뒤 결과 보기
+    fillHypothesisNote('아래·위 위치 단서로 오래된 층부터 순서를 정했어요.');
     clickButton('결과 보기');
     expect(text()).toContain('다음 미션');
     // 결과 카드 핵심 요소 (사양서 17절)
@@ -239,7 +239,7 @@ describe('앱 통합 스모크 (사양서 15.4)', () => {
     clickButton('관찰 완료');
     // 역순 아닌 DOM 순서(위→중간→아래) 배치 = 틀린 순서
     placeAllLayerCards(false);
-    clickButton('1차 순서 제출');
+    clickButton('첫 순서 확인');
     // 피드백 모달: 관찰 유도 문구 + 두 버튼
     expect(text()).toContain('순서를 다시 살펴볼까요?');
     expect(text()).toContain('뒤집히지 않았어요'); // pickFeedback 관찰 유도
@@ -252,7 +252,7 @@ describe('앱 통합 스모크 (사양서 15.4)', () => {
 
   it('필수 근거가 빠지면 최종 순서 제출을 막고 빠진 근거를 안내', () => {
     reachFinalOrder();
-    clickButton('최종 순서 제출');
+    clickButton('최종 순서 확인');
     expect(text()).toContain('빠진 필수 근거: 아래·위 위치');
     expect(container.querySelector('[role="alert"]')).toBeTruthy();
     expect(text()).not.toContain('사건 순서 세우기');
@@ -261,10 +261,9 @@ describe('앱 통합 스모크 (사양서 15.4)', () => {
   it('틀린 사건 순서를 저장하고 Hypothesis 단계에서 알려 줌', () => {
     reachFinalOrder();
     clickButton('아래·위 위치');
-    fillHypothesisNote('단서를 보고 층의 순서를 다시 생각했어요.');
-    clickButton('최종 순서 제출');
+    clickButton('최종 순서 확인');
     placeAllEventCardsInOrder(true);
-    clickButton('사건 순서 제출');
+    clickButton('사건 순서 확인');
     expect(text()).toContain('앞 단계의 사건 순서가 정답과 달랐어요');
     expect(container.querySelector('[role="alert"]')).toBeTruthy();
   });
@@ -292,7 +291,7 @@ describe('앱 통합 스모크 (사양서 15.4)', () => {
     expect(document.activeElement).toBe(findButton('아니오'));
     // "아니오" → 모달 닫힘, 배치 유지
     clickButton('아니오');
-    expect(findButton('1차 순서 제출')).toBeTruthy();
+    expect(findButton('첫 순서 확인')).toBeTruthy();
     expect(text()).not.toContain('정말 처음부터');
   });
 

@@ -39,6 +39,7 @@ export function StrataTimeCapsuleApp() {
   const updateLogButtonRef = useRef<HTMLButtonElement>(null);
   const resetTriggerRef = useRef<HTMLElement | null>(null);
   const feedbackTriggerRef = useRef<HTMLElement | null>(null);
+  const mainRef = useRef<HTMLElement>(null);
 
   const confirmReset = (doReset: () => void) => {
     resetTriggerRef.current =
@@ -72,6 +73,12 @@ export function StrataTimeCapsuleApp() {
 
   useEffect(() => {
     setSelectedStratumId(null);
+  }, [phase, showFinalOrder]);
+
+  useEffect(() => {
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+    mainRef.current?.focus({ preventScroll: true });
   }, [phase, showFinalOrder]);
 
   function placeInOrder(
@@ -143,8 +150,6 @@ export function StrataTimeCapsuleApp() {
   const body =
     phase === 'intro' ? (
       <IntroScreen
-        missionIndex={state.missionIndex}
-        missionCount={state.missionCount}
         currentCase={currentCase}
         relativeAgeNotice={RELATIVE_AGE_NOTICE}
         onStart={actions.observe}
@@ -260,7 +265,7 @@ export function StrataTimeCapsuleApp() {
     );
 
   return (
-    <main className="st-app">
+    <main ref={mainRef} className="st-app" tabIndex={-1}>
       <MissionHeader
         missionIndex={state.missionIndex}
         missionCount={state.missionCount}
