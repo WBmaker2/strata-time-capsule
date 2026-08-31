@@ -233,7 +233,7 @@ const m5: StrataCase = {
   isTutorial: false,
   hasAmbiguity: true,
   brief:
-    '한 단면에 기울어진 세 층, 화석, 암맥, 침식면이 모두 있어요. 단서 없이 1차 순서를 먼저 적고, ' +
+    '한 단면에 기울어진 세 층, 화석, 암맥, 침식면이 모두 있어요. 단서 없이 첫 순서를 먼저 적고, ' +
     '단서를 하나씩 열며 수정해 보세요. 마지막에 "나는 ___ 단서 때문에 ___의 순서를 ___에서 ___로 바꾸었어요" 문장을 완성해요.',
   strata: [
     { id: 'm5-erosion', name: '침식면(빈틈)', kind: 'erosionSurface', visualPattern: 'dashed', colorVar: '--st-m5-erosion',

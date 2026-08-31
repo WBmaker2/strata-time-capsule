@@ -76,7 +76,7 @@ describe('ResultCard 판정 표시', () => {
     });
 
     expect(container.textContent).toContain('다시 살펴볼 부분');
-    expect(container.textContent).toContain('1차 층 순서');
+    expect(container.textContent).toContain('첫 층 순서');
     expect(container.textContent).toContain('최종 층 순서');
     expect(container.textContent).toContain('필수 근거');
     expect(container.textContent).toContain('사건 순서');

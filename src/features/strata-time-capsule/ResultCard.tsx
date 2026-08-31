@@ -72,7 +72,7 @@ export function ResultCard({
   const usedInsufficient = finalHypothesis?.reasons.includes('r-insufficient');
 
   const assessmentItems = [
-    { label: '1차 층 순서', passed: assessment.firstOrder?.ok === true },
+    { label: '첫 층 순서', passed: assessment.firstOrder?.ok === true },
     { label: '최종 층 순서', passed: assessment.finalOrder?.ok === true },
     { label: '필수 근거', passed: assessment.reasons?.ok === true },
     { label: '사건 순서', passed: assessment.eventOrder?.ok === true },
